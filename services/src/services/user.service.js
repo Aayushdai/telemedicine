@@ -1,5 +1,6 @@
 import bcrypt from "bcrypt";
 import userRepository from "../repositories/user.repository.js";    
+import jwt from "jsonwebtoken";
 
 class UserService {
 
@@ -28,7 +29,13 @@ class UserService {
 
         return user;
     }
+
+    async loginUser(email, password) {
+    
+}
+
      
 }
+
 
 export default new UserService();
