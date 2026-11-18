@@ -1,4 +1,4 @@
 const user = {
     name: "pujan"
 }
-console.log("hellomyname");
+consoloe.log("how are you?");
