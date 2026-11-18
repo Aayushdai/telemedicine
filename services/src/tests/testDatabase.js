@@ -1,4 +1,4 @@
-import sequelize from "./database.js";
+import sequelize from "../config/database.js";
 import db from "../models/index.js";
 
 const testConnection = async () => {
