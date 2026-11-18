@@ -3,6 +3,11 @@
   "version": "1.0.0",
   "description": "",
   "homepage": "https://github.com/samratpoudel444/Telemedicine-Platform#readme",
+  "workspaces": [
+    "gateway",
+    "notification-worker",
+    "services"
+  ],
   "bugs": {
     "url": "https://github.com/samratpoudel444/Telemedicine-Platform/issues"
   },
@@ -10,12 +15,21 @@
     "type": "git",
     "url": "git+https://github.com/samratpoudel444/Telemedicine-Platform.git"
   },
-  "type": "commonjs",
-  "main": "index.js",
+  "type": "module",
+  "main": "server.js",
   "directories": {
     "doc": "docs"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "concurrently \"npm run dev --workspace=gateway\" \"npm run dev --workspace=services\" \"npm run dev --workspace=notification-worker\"",
+    "start": "concurrently \"npm run start --workspace=gateway\" \"npm run start --workspace=services\" \"npm run start --workspace=notification-worker\"",
+
+    "dev:gateway": "npm run dev --workspace=gateway",
+    "dev:services": "npm run dev --workspace=services",
+    "dev:worker": "npm run dev --workspace=notification-worker"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.7"
   }
 }
