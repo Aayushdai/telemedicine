@@ -1,4 +1,4 @@
-import sequelize from "./database.js";
+import sequelize from "../config/database.js";
 import userRepository from "../../user-service/src/repositories/user.repository.js";
 
 const testRepository = async () => {
