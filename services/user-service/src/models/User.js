@@ -40,7 +40,7 @@ const User = sequelize.define(
     },
     is_email_verified: {
       type: DataTypes.ENUM(
-        "Activate",
+        "ACTIVE",
         "INACTIVE",
         "SUSPENDED"
       ),

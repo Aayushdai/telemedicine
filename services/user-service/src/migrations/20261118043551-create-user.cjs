@@ -10,19 +10,34 @@ module.exports = {
         type: Sequelize.INTEGER
       },
       first_name: {
-        type: Sequelize.STRING
+        type: Sequelize.STRING(100),
+        allowNull: false
       },
       last_name: {
-        type: Sequelize.STRING
+        type: Sequelize.STRING(100),
+        allowNull: false
       },
       email: {
-        type: Sequelize.STRING
+        type: Sequelize.STRING(150),
+        allowNull: false,
+        unique: true
       },
       phone_number: {
-        type: Sequelize.STRING
+        type: Sequelize.STRING(20),
+        allowNull: true,
+      
       },
       password: {
-        type: Sequelize.STRING
+        type: Sequelize.STRING(255),
+        allowNull: false
+      },
+      is_email_verified: {
+        type: Sequelize.ENUM(
+          "ACTIVE",
+          "INACTIVE",
+          "SUSPENDED"
+        ),
+        defaultValue: "ACTIVE"
       },
       createdAt: {
         allowNull: false,
