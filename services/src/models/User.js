@@ -1,22 +1,22 @@
-import { DataTypes} from "sequelize";
-import sequelize from "../config/database.js";
+import { DataTypes } from 'sequelize';
+import sequelize from '../config/database.js';
 
 const User = sequelize.define(
-  "User",
+  'User',
   {
     id: {
       type: DataTypes.INTEGER,
       primaryKey: true,
-      autoIncrement: true
+      autoIncrement: true,
     },
 
     first_name: {
       type: DataTypes.STRING(100),
-      allowNull: false
+      allowNull: false,
     },
     last_name: {
       type: DataTypes.STRING(100),
-      allowNull: false
+      allowNull: false,
     },
 
     email: {
@@ -24,8 +24,8 @@ const User = sequelize.define(
       allowNull: false,
       unique: true,
       validate: {
-        isEmail: true
-      }
+        isEmail: true,
+      },
     },
 
     phone_number: {
@@ -35,22 +35,18 @@ const User = sequelize.define(
 
     password: {
       type: DataTypes.STRING(255),
-      allowNull: false
+      allowNull: false,
     },
     is_email_verified: {
-      type: DataTypes.ENUM(
-        "ACTIVE",
-        "INACTIVE",
-        "SUSPENDED"
-      ),
-      defaultValue: "ACTIVE"
-    }
+      type: DataTypes.ENUM('ACTIVE', 'INACTIVE', 'SUSPENDED'),
+      defaultValue: 'ACTIVE',
+    },
   },
   {
-    tableName: "users",
+    tableName: 'users',
     timestamps: true,
-    underscored: true
-  }
+    underscored: true,
+  },
 );
 
 export default User;
