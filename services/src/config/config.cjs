@@ -1,5 +1,5 @@
 require("dotenv").config({
-    path: require("path").resolve(__dirname, "../../.env")
+    path: require("path").resolve(__dirname, "../../../.env")
 
 });
 
@@ -11,5 +11,8 @@ module.exports = {
         host: process.env.DB_HOST,
         port: Number(process.env.DB_PORT),
         dialect: process.env.DB_DIALECT,
+
+        seederStorage: "sequelize",
+        seederStorageTableName: "SequelizeData",
     }
 };
