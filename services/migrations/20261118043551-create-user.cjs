@@ -2,7 +2,7 @@
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
-    await queryInterface.createTable('Users', {
+    await queryInterface.createTable('users', {
       id: {
         allowNull: false,
         autoIncrement: true,
@@ -30,25 +30,21 @@ module.exports = {
         type: Sequelize.STRING(255),
         allowNull: false,
       },
-      account_status: {
+      is_email_verified: {
         type: Sequelize.ENUM('ACTIVE', 'INACTIVE', 'SUSPENDED'),
         defaultValue: 'ACTIVE',
       },
-      is_email_verified: {
-        type: Sequelize.BOOLEAN,
-        defaultValue: false,
-      },
-      created_at: {
+      createdAt: {
         allowNull: false,
         type: Sequelize.DATE,
       },
-      updated_at: {
+      updatedAt: {
         allowNull: false,
         type: Sequelize.DATE,
       },
     });
   },
-  async down(queryInterface) {
-    await queryInterface.dropTable('Users');
+  async down(queryInterface, Sequelize) {
+    await queryInterface.dropTable('users');
   },
 };
