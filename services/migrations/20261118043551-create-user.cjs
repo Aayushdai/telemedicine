@@ -30,21 +30,25 @@ module.exports = {
         type: Sequelize.STRING(255),
         allowNull: false,
       },
-      is_email_verified: {
+      account_status: {
         type: Sequelize.ENUM('ACTIVE', 'INACTIVE', 'SUSPENDED'),
         defaultValue: 'ACTIVE',
       },
-      createdAt: {
+      is_email_verified: {
+        type: Sequelize.BOOLEAN,
+        defaultValue: false,
+      },
+      created_at: {
         allowNull: false,
         type: Sequelize.DATE,
       },
-      updatedAt: {
+      updated_at: {
         allowNull: false,
         type: Sequelize.DATE,
       },
     });
   },
-  async down(queryInterface, Sequelize) {
+  async down(queryInterface) {
     await queryInterface.dropTable('Users');
   },
 };

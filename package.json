@@ -31,14 +31,19 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "prepare": "husky",
 
-    "prepare": "husky"
+    "db:migration:create": "npx sequelize-cli migration:generate --migrations-path ./services/migrations --name",
+    "db:migrate": "npx sequelize-cli db:migrate --migrations-path ./services/migrations",
+    "db:migrate:undo": "npx sequelize-cli db:migrate:undo --migrations-path ./services/migrations",
+    "db:migrate:undo:all": "npx sequelize-cli db:migrate:undo:all --migrations-path ./services/migrations",
+    "db:migrate:status": "npx sequelize-cli db:migrate:status --migrations-path ./services/migrations"
   },
-  
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "concurrently": "^10.0.7",
     "eslint": "^10.15.0",
+    "globals": "^17.14.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.1",
     "prettier": "^3.10.1",
@@ -49,7 +54,8 @@
     "dotenv": "^18.0.10",
     "jsonwebtoken": "^9.0.3",
     "mysql2": "^3.24.6",
-    "sequelize": "^6.37.8"
+    "sequelize": "^6.37.8",
+    "sequelize-cli": "^6.6.5"
   },
   "lint-staged": {
     "*.{js,mjs,cjs}": [
