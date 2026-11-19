@@ -1,4 +1,7 @@
-import User from '../models/User.js';
+import User from "../models/User.js";
+import Role from "../models/Role.js";
+import UserRole from "../models/UserRole.js";
+import PatientProfile from "../models/PatientProfile.js";
 
 class UserRepository {
   async createUser(userData) {
@@ -39,7 +42,7 @@ class UserRepository {
     }
     await user.destroy();
 
-    return true;
-  }
+        return true;
+    }
 }
 export default new UserRepository();
