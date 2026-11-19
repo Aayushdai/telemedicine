@@ -26,10 +26,16 @@
     "start": "concurrently \"npm run start --workspace=gateway\" \"npm run start --workspace=services\" \"npm run start --workspace=notification-worker\"",
     "dev:gateway": "npm run dev --workspace=gateway",
     "dev:services": "npm run dev --workspace=services",
-    "dev:worker": "npm run dev --workspace=notification-worker"
+    "dev:worker": "npm run dev --workspace=notification-worker",
+
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix"
+
   },
   "devDependencies": {
-    "concurrently": "^10.0.7"
+    "@eslint/js": "^10.0.1",
+    "concurrently": "^10.0.7",
+    "eslint": "^10.15.0"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
