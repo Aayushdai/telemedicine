@@ -27,15 +27,16 @@
     "dev:gateway": "npm run dev --workspace=gateway",
     "dev:services": "npm run dev --workspace=services",
     "dev:worker": "npm run dev --workspace=notification-worker",
-
     "lint": "eslint .",
-    "lint:fix": "eslint . --fix"
-
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "concurrently": "^10.0.7",
-    "eslint": "^10.15.0"
+    "eslint": "^10.15.0",
+    "prettier": "^3.10.1"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

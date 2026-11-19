@@ -1,7 +1,7 @@
 import User from '../../user-service/src/models/User.js';
 
 const db = {
-    User
+  User,
 };
 
 export default db;
