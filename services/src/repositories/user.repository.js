@@ -1,4 +1,7 @@
 import User from "../models/User.js";
+import Role from "../models/Role.js";
+import UserRole from "../models/UserRole.js";
+import PatientProfile from "../models/PatientProfile.js";
 
 class UserRepository {
     async createUser(userData) {
@@ -41,5 +44,30 @@ class UserRepository {
 
         return true;
     }
+
+    //find role using its name
+    async findRoleByName(roleName, transaction){
+        return await Role.findOne({
+            where: {name: roleName},
+            transaction
+        });
+    }
+
+    //assign role to user
+    async assignRoleToUser(userId, roleId, transaction) {
+        return await UserRole.create({
+            user_id: userId,
+            role_id: roleId
+        }, { transaction });
+    }
+
+    //create patient profile
+    async createPatientProfile(profileData, transaction) {
+        return await PatientProfile.create(profileData, {
+            transaction
+        });
+    }
+        
+    
 }
 export default new UserRepository();
