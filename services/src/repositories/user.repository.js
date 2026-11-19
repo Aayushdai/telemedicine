@@ -53,6 +53,14 @@ class UserRepository {
         });
     }
 
+    async findPatientProfileByUserId(userid) {
+        return await PatientProfile.findOne({
+            where: {
+                user_id: userid
+            }
+        });
+    }
+
     //assign role to user
     async assignRoleToUser(userId, roleId, transaction) {
         return await UserRole.create({

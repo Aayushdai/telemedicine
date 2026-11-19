@@ -69,7 +69,24 @@ class UserService {
             }
         };
     
-}
+    }
+
+    async getProfile(userId) {
+        const user = await userRepository.findUserById(userId);
+
+        if(!user) {
+            throw new Error("User not found");
+        }
+        const patientProfile = await userRepository.findPatientProfileByUserId(userId);
+
+        if(!patientProfile) {
+            throw new Error("Patient profile not found");
+        }
+        return {
+            user,
+            patient_profile: patientProfile
+        };
+    }
 
      
 }
