@@ -1,7 +1,7 @@
 import express from "express";
 import request from "supertest";
 import jwt from "jsonwebtoken";
-import authenticateUser from "../utils/auth.middleware.js";
+import authenticateUser from "../middleware/auth.middleware.js";
 import dotenv from "dotenv";
 dotenv.config();
 

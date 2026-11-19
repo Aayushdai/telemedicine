@@ -8,7 +8,7 @@ const Role = sequelize.define("Role", {
         autoIncrement: true
     },
     name: {
-        type: DataTypes.STRING,
+        type: DataTypes.STRING(30),
         allowNull: false,
         unique: true
     },

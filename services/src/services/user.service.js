@@ -1,6 +1,7 @@
 import bcrypt from "bcrypt";
 import userRepository from "../repositories/user.repository.js";    
 import jwt from "jsonwebtoken";
+import sequelize from "../config/database.js";
 import dotenv from "dotenv";
 dotenv.config();
 
@@ -37,14 +38,14 @@ class UserService {
         const user = await userRepository.findUserByEmail(email);
 
         if(!user) {
-            throw new Error("invalid email or password.");
+            throw new Error("Invalid email or password.");
         }
         const isPasswordValid = await bcrypt.compare(
             password,
             user.password
         );
         if(!isPasswordValid) {
-            throw new Error("Invalid email or password");
+            throw new Error("Invalid email or password.");
         }
 
         const accessToken = jwt.sign(
@@ -77,15 +78,33 @@ class UserService {
         if(!user) {
             throw new Error("User not found");
         }
-        const patientProfile = await userRepository.findPatientProfileByUserId(userId);
+    const [patientProfile, doctorProfile] = await Promise.all([
+        userRepository.findPatientProfileByUserId(userId),
+        userRepository.findDoctorProfileByUserId(userId)
 
-        if(!patientProfile) {
-            throw new Error("Patient profile not found");
-        }
+    ]);
+
         return {
             user,
-            patient_profile: patientProfile
+            patient_profile: patientProfile,
+            doctor_profile: doctorProfile
         };
+    }
+
+    async updateProfile(userId, updatedData) {
+        const transaction = await sequelize.transaction();
+
+        try{
+
+
+
+            //wait for now
+
+            await transaction.commit();
+        }catch(error){
+            await transaction.rollback();
+            throw error;
+        }
     }
 
      

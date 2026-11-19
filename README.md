@@ -4,7 +4,7 @@ Backend-first telemedicine platform connecting patients with doctors for online 
 
 > **Document purpose:** This README is the project's working source of truth for development phases, database design, model attributes, architecture decisions, and implementation guidelines. Update it whenever a model, relationship, API contract, or phase status changes.
 >
-> **Schema status:** The model catalogue below is the proposed target design, not a statement that every model or field has already been implemented. Only the `User` fields explicitly shown under **Current implementation** are confirmed from the code shared so far. Review and approve the proposed schema before creating migrations.
+> **Schema status (last updated 2026-11-19):** Section 4.1 lists the six tables that **already exist** as Sequelize models and migrations: `users`, `roles`, `user_roles`, `patient_profiles`, `specializations` and `doctor_profiles`. Their attributes come from the code in `services/src/models/` and `services/migrations/`. Every other model in Section 4 is still a **proposed** design with no model or migration yet. Review and approve a proposed table before you create its migration.
 
 ---
 
@@ -26,18 +26,25 @@ Backend-first telemedicine platform connecting patients with doctors for online 
 
 | Task | Status | Notes |
 |---|---|---|
-| Sequelize/MySQL connection | Completed previously | Database connection was tested successfully. |
-| User model and initial migration | Implemented | Timestamp column naming was corrected to match `underscored: true`. |
-| User repository | Implemented and tested | Repository methods were exercised against the database. |
-| User registration | Implemented and tested | Duplicate-email check and bcrypt password hashing were tested. |
-| User login | Implemented and tested | Password comparison and JWT generation succeeded. |
-| JWT authentication middleware | Implemented | Middleware checks bearer token and verifies JWT. |
-| Authentication middleware tests | Pending confirmation | A Supertest test script was prepared; record the result after running it. |
-| Role and UserRole models | Files exist; review pending | Definitions and associations still need inspection before RBAC implementation. |
-| Role-based authorization | Not started | Implement after reviewing `Role`, `UserRole`, and model associations. |
-| Email verification | Not started | Token workflow and meaning of the existing verification field need agreement. |
-| Password recovery/change | Not started | Reset-token lifecycle and email delivery are pending. |
-| User profile operations | Not started | Read/update profile endpoints and validation are pending. |
+| Sequelize/MySQL connection | Tested | `tests/testDatabase.js` connects and queries `users`. |
+| Sequelize CLI setup | Implemented | `services/.sequelizerc` and `src/config/config.cjs` read the root `.env`. The root `package.json` has `db:migrate`, `db:migrate:undo`, `db:migrate:status` and `db:migration:create` scripts. |
+| ESLint, Prettier, Husky, lint-staged | Implemented | A pre-commit hook runs `eslint --fix` and `prettier --write` on staged JS files. |
+| `User` model and migrations | Implemented | `is_email_verified` is now a BOOLEAN and `account_status` is a separate ENUM (migration `20261119094000`). The migration chain was repaired and verified from an empty database (4.1.7). |
+| `Role` and `UserRole` models and migrations | Implemented | `roles` and `user_roles` tables, with a unique (`user_id`, `role_id`) index. |
+| Initial role seeder | Implemented | Seeds `PATIENT`, `DOCTOR` and `ADMIN`. `tests/testRoles.js` lists the seeded roles. |
+| `PatientProfile`, `DoctorProfile` and `Specialization` models and migrations | Implemented and tested | Models now match the migrations; `testDatabaseSchema.js` passes (4.1.7). |
+| Model associations (`models/index.js`) | Tested | `tests/testModels.js` prints the associations. `tests/testDatabaseSchema.js` checks model columns against the database. |
+| User repository | Implemented and tested | Imports models through `models/index.js`. Covers user CRUD, role lookup and assignment, and create/find/update for patient and doctor profiles. Every method takes an optional `transaction`. The latest changes are not committed yet on `Aayush`. |
+| User registration | Implemented and tested | Checks for a duplicate email and hashes with bcrypt (12 rounds). It does **not** assign the `PATIENT` role or create a `PatientProfile` yet. |
+| User login | Implemented and tested | Compares the bcrypt hash and signs a JWT with `id` and `email`. An unknown email and a wrong password return the same error. Roles are not in the token yet. |
+| JWT authentication middleware | Implemented and tested | Single copy in `src/middleware/auth.middleware.js`. |
+| Authentication middleware tests | Tested | `tests/testAuthMiddleware.js`: valid token → 200, invalid token → 401, missing token → 401. |
+| Get profile | Implemented (service and controller) | `userService.getProfile` returns the user without the password, plus `patient_profile` and `doctor_profile` (`null` if the user has none). `UserController.getProfile` reads `req.user.id`. No route is connected yet. |
+| Update profile | In progress | `userService.updateProfile` only has the transaction skeleton. |
+| Role-based authorization | Not started | Next task: `authorizeRoles()` middleware using `user_roles`. |
+| Email verification | Not started | The `is_email_verified` column exists. The token workflow is still pending. |
+| Password recovery/change | Not started | The reset-token lifecycle and email delivery are pending. |
+| HTTP server and routes | Not started | `services/src/app.js` is a placeholder and `services/src/server.js` is empty. The Gateway is not connected yet. |
 
 **Status definitions:** `Not started` = no implementation yet; `In progress` = currently being developed; `Implemented` = code exists; `Tested` = relevant tests have passed; `Completed` = implementation and agreed tests are finished. Do not mark a feature completed based only on code being written.
 
@@ -144,23 +151,14 @@ The following conventions apply to all Sequelize models and migrations unless a 
 | Migrations | Every schema change must have a migration; do not rely on `sequelize.sync()` to modify production schema |
 | Associations | Declare associations centrally in `models/index.js` and verify foreign-key names match migrations |
 
-### Important existing `User` field decision
+### `User` field decision — resolved
 
-The `User.js` shared so far contains:
-
-```javascript
-is_email_verified: {
-    type: DataTypes.ENUM("ACTIVE", "INACTIVE", "SUSPENDED"),
-    defaultValue: "ACTIVE"
-}
-```
-
-The values `ACTIVE`, `INACTIVE`, and `SUSPENDED` describe an **account status**, not whether an email address has been verified. The recommended target design separates these concepts:
+An earlier version of `User.js` used `is_email_verified` as an ENUM (`ACTIVE`, `INACTIVE`, `SUSPENDED`), which mixed up two different ideas. This has been fixed in the model and in migration `20261119094000-update-user-email-and-account-status.cjs`:
 
 - `is_email_verified`: `BOOLEAN`, `NOT NULL`, default `false`.
 - `account_status`: `ENUM('ACTIVE', 'INACTIVE', 'SUSPENDED')`, `NOT NULL`, default `ACTIVE`.
 
-This is a proposed correction, not an applied change. Confirm it before creating a migration or changing existing data. Do not use an `account_status` check in application code until the column exists.
+Application code can now rely on both columns.
 
 ### Role design decision
 
@@ -175,99 +173,123 @@ Do **not** add a duplicate `role` ENUM to `users` unless the team deliberately r
 
 ---
 
-## 4. Proposed database model catalogue
+## 4. Database model catalogue
 
-This section predefines the target model attributes for planning. It is a design proposal to review with both developers. Existing model files do not mean all listed fields, migrations, constraints or associations are already implemented.
+Section 4.1 describes the **implemented** schema, taken from the current models and migrations. Sections from `DoctorSpecialization` onwards are **proposed** designs to review with both developers before you write migrations.
 
-### 4.1 Identity and access management
+### 4.1 Identity and access management — implemented
 
-#### `User` — table: `users`
+Models and migrations now match (verified with `tests/testDatabaseSchema.js`). Past mismatches and their fixes are listed in 4.1.7.
 
-| Attribute | Sequelize type | Constraints / purpose |
+#### 4.1.1 `User` — table: `users` · model `User.js` · migrations `20261118043551`, `20261118053302`, `20261119094000`
+
+| Attribute | Type | Constraints / purpose |
 |---|---|---|
 | `id` | `INTEGER` | Primary key, auto-increment |
-| `first_name` | `STRING(100)` | Required |
-| `last_name` | `STRING(100)` | Required |
-| `email` | `STRING(150)` | Required, unique, valid email |
+| `first_name` | `STRING(100)` | `NOT NULL` |
+| `last_name` | `STRING(100)` | `NOT NULL` |
+| `email` | `STRING(150)` | `NOT NULL`, unique; model validates `isEmail` |
 | `phone_number` | `STRING(20)` | Nullable; **not unique** |
-| `password` | `STRING(255)` | Required; bcrypt hash only, never plaintext |
-| `is_email_verified` | `BOOLEAN` | Proposed: required, default `false`; confirm migration from current ENUM field |
-| `account_status` | `ENUM('ACTIVE','INACTIVE','SUSPENDED')` | Proposed: required, default `ACTIVE`; represents account state |
-| `created_at` | `DATE` | Sequelize timestamp |
-| `updated_at` | `DATE` | Sequelize timestamp |
+| `password` | `STRING(255)` | `NOT NULL`; bcrypt hash only, never plaintext |
+| `is_email_verified` | `BOOLEAN` | `NOT NULL`, default `false` |
+| `account_status` | `ENUM('ACTIVE','INACTIVE','SUSPENDED')` | `NOT NULL`, default `ACTIVE` |
+| `created_at` / `updated_at` | `DATE` | `NOT NULL`; Sequelize timestamps (`underscored: true`) |
 
-**Current implementation versus proposal:** The current model has `is_email_verified` as an ENUM with `ACTIVE`, `INACTIVE`, `SUSPENDED`; it does not yet have a confirmed `account_status` field. The two-field design above requires an agreed migration.
+The repository's `findUserById` and `findAllUsers` leave out `password`. `findUserByEmail` returns it, because login needs it.
 
-#### `Role` — table: `roles`
+#### 4.1.2 `Role` — table: `roles` · model `Role.js` · migration `20261119110000` · seeder `20261119000100`
 
-| Attribute | Sequelize type | Constraints / purpose |
+| Attribute | Type | Constraints / purpose |
 |---|---|---|
 | `id` | `INTEGER` | Primary key, auto-increment |
-| `name` | `STRING(30)` | Required, unique; seeded values: `PATIENT`, `DOCTOR`, `ADMIN` |
-| `description` | `STRING(255)` | Nullable description of the role |
-| `created_at` | `DATE` | Sequelize timestamp |
-| `updated_at` | `DATE` | Sequelize timestamp |
+| `name` | `STRING(30)` | `NOT NULL`, unique; seeded values: `PATIENT`, `DOCTOR`, `ADMIN` |
+| `description` | `STRING(255)` | Nullable |
+| `created_at` / `updated_at` | `DATE` | `NOT NULL`; Sequelize timestamps |
 
-#### `UserRole` — table: `user_roles`
+#### 4.1.3 `UserRole` — table: `user_roles` · model `UserRole.js` · migration `20261119111000`
 
-| Attribute | Sequelize type | Constraints / purpose |
+| Attribute | Type | Constraints / purpose |
 |---|---|---|
 | `id` | `INTEGER` | Primary key, auto-increment |
-| `user_id` | `INTEGER` | Required FK to `users.id` |
-| `role_id` | `INTEGER` | Required FK to `roles.id` |
-| `assigned_by` | `INTEGER` | Nullable FK to `users.id`; actor who assigned the role |
-| `assigned_at` | `DATE` | Required; assignment time |
-| `created_at` | `DATE` | Sequelize timestamp if enabled |
-| `updated_at` | `DATE` | Sequelize timestamp if enabled |
+| `user_id` | `INTEGER` | `NOT NULL`, FK → `users.id` (`ON UPDATE CASCADE`, `ON DELETE CASCADE`) |
+| `role_id` | `INTEGER` | `NOT NULL`, FK → `roles.id` (`ON UPDATE CASCADE`, `ON DELETE CASCADE`) |
+| `created_at` / `updated_at` | `DATE` | `NOT NULL`; Sequelize timestamps |
 
-Constraints: unique composite index on (`user_id`, `role_id`). Use foreign-key constraints. Decide whether role removal needs a separate audit-history table; deleting an assignment should not erase required audit evidence.
+Index: `user_roles_user_id_role_id_unique`, unique on (`user_id`, `role_id`).
 
-#### `PatientProfile` — table: `patient_profiles`
+**Proposed, not implemented:** `assigned_by` (nullable FK → `users.id`) and `assigned_at` (`DATE`) for auditing role assignments. Also decide whether removing a role needs a history table.
 
-| Attribute | Sequelize type | Constraints / purpose |
+#### 4.1.4 `PatientProfile` — table: `patient_profiles` · model `PatientProfile.js` · migration `20261119112000`
+
+| Attribute | Type | Constraints / purpose |
 |---|---|---|
 | `id` | `INTEGER` | Primary key, auto-increment |
-| `user_id` | `INTEGER` | Required, unique FK to `users.id` (one profile per user) |
+| `user_id` | `INTEGER` | `NOT NULL`, unique FK → `users.id` (`ON UPDATE CASCADE`, `ON DELETE CASCADE`); one profile per user |
 | `date_of_birth` | `DATEONLY` | Nullable |
-| `gender` | `STRING(30)` | Nullable; avoid a restrictive ENUM unless requirements settle the allowed values |
-| `blood_group` | `STRING(5)` | Nullable |
+| `gender` | `ENUM('MALE','FEMALE','OTHER')` | Nullable |
 | `address` | `STRING(255)` | Nullable |
-| `emergency_contact_name` | `STRING(120)` | Nullable |
+| `emergency_contact_name` | `STRING(100)` | Nullable |
 | `emergency_contact_phone` | `STRING(20)` | Nullable |
-| `created_at` / `updated_at` | `DATE` | Sequelize timestamps |
+| `created_at` / `updated_at` | `DATE` | `NOT NULL`; Sequelize timestamps |
 
-Keep medical diagnoses, consultations and detailed health records out of the basic profile table.
+**Proposed, not implemented:** `blood_group` (`STRING(5)`, nullable). Keep diagnoses, consultations and detailed health records out of this table.
 
-#### `DoctorProfile` — table: `doctor_profiles`
+#### 4.1.5 `Specialization` — table: `specializations` · model `Specialization.js` · migration `20261119113000`
 
-| Attribute | Sequelize type | Constraints / purpose |
+| Attribute | Type | Constraints / purpose |
 |---|---|---|
 | `id` | `INTEGER` | Primary key, auto-increment |
-| `user_id` | `INTEGER` | Required, unique FK to `users.id` |
-| `license_number` | `STRING(100)` | Required, unique after confirming regulator/licensing rules |
-| `qualification` | `STRING(255)` | Required or nullable according to application requirements |
-| `experience_years` | `INTEGER` | Nullable; must be non-negative |
-| `bio` | `TEXT` | Nullable profile description |
-| `consultation_fee` | `DECIMAL(10,2)` | Required before accepting paid bookings; non-negative; currency documented as NPR |
-| `kyc_status` | `ENUM('NOT_SUBMITTED','PENDING','APPROVED','REJECTED')` | Required, default `NOT_SUBMITTED` |
-| `approved_by` | `INTEGER` | Nullable FK to `users.id` (admin reviewer) |
-| `approved_at` | `DATE` | Nullable |
-| `rejection_reason` | `TEXT` | Nullable; required when rejected, subject to validation |
-| `created_at` / `updated_at` | `DATE` | Sequelize timestamps |
-
-The `DOCTOR` role must not be granted merely because a doctor profile exists. Role assignment follows the approved KYC workflow.
-
-#### `Specialization` — table: `specializations`
-
-| Attribute | Sequelize type | Constraints / purpose |
-|---|---|---|
-| `id` | `INTEGER` | Primary key, auto-increment |
-| `name` | `STRING(100)` | Required, unique |
+| `name` | `STRING(100)` | `NOT NULL`, unique |
 | `description` | `TEXT` | Nullable |
-| `is_active` | `BOOLEAN` | Required, default `true` |
-| `created_at` / `updated_at` | `DATE` | Sequelize timestamps |
+| `is_active` | `BOOLEAN` | `NOT NULL`, default `true` |
+| `created_at` / `updated_at` | `DATE` | `NOT NULL`; Sequelize timestamps |
 
-#### `DoctorSpecialization` — table: `doctor_specializations`
+No seeder exists for specializations yet.
+
+#### 4.1.6 `DoctorProfile` — table: `doctor_profiles` · model `DoctorProfile.js` · migrations `20261119114000`, `20261119120000`
+
+| Attribute | Type | Constraints / purpose |
+|---|---|---|
+| `id` | `INTEGER` | Primary key, auto-increment |
+| `user_id` | `INTEGER` | `NOT NULL`, unique FK → `users.id` (`ON UPDATE CASCADE`, `ON DELETE RESTRICT` via migration `20261119120000`) |
+| `specialization_id` | `INTEGER` | Nullable FK → `specializations.id` (`ON UPDATE CASCADE`, `ON DELETE RESTRICT`); one specialization per doctor |
+| `license_number` | `STRING(100)` | Unique, nullable (a profile can exist before KYC; require it when KYC is submitted) |
+| `qualification` | `STRING(255)` | Nullable |
+| `experience_years` | `INTEGER` | Nullable; model validates `min: 0` |
+| `bio` | `TEXT` | Nullable |
+| `consultation_fee` | `DECIMAL(10,2)` | Nullable; model validates `min: 0`; NPR. Required before the doctor can take paid bookings |
+| `kyc_status` | `ENUM('NOT_SUBMITTED','PENDING','APPROVED','REJECTED')` | `NOT NULL`, default `NOT_SUBMITTED` |
+| `approved_by` | `INTEGER` | Nullable FK → `users.id` (`ON UPDATE CASCADE`, `ON DELETE SET NULL`); the admin reviewer |
+| `approved_at` | `DATE` | Nullable |
+| `rejection_reason` | `TEXT` | Nullable |
+| `created_at` / `updated_at` | `DATE` | `NOT NULL`; Sequelize timestamps |
+
+Having a doctor profile must not grant the `DOCTOR` role. The role is assigned only through the approved KYC workflow.
+
+#### 4.1.7 Model and migration mismatches and known issues
+
+These were found on 2026-11-19 by comparing `services/src/models/` with `services/migrations/`. **All are fixed.** Verification: the full chain ran `db:migrate` → `db:migrate:undo:all` → `db:migrate` cleanly on an empty scratch database; `testDatabaseSchema.js` reports every model matching on both the scratch and the development database; and `testModels`, `testRepository`, `testUserService`, `testLogin`, `testAuthMiddleware` and `testRoles` all pass.
+
+| # | Where | Issue | Fix applied |
+|---|---|---|---|
+| 1 | `DoctorProfile.js` | The model name was misspelled `"DoctoreProfile"`. | Renamed to `"DoctorProfile"`. |
+| 2 | `DoctorProfile.js` | The model had no `specialization_id` or `approved_at`, though both exist in the migration. | Added both attributes. |
+| 3 | `DoctorProfile.js` vs migration | `license_number` was `allowNull: false` in the model but nullable in the migration. | The model is now nullable, because a profile can exist before KYC. Enforce the licence number when KYC is submitted. The model also validates `consultation_fee >= 0`. |
+| 4 | `DoctorProfile.js` vs migration | `user_id` was `ON DELETE RESTRICT` in the model but `CASCADE` in the migration. | New migration `20261119120000-restrict-doctor-profile-user-delete.cjs` switches the FK to `RESTRICT`, so deleting a user cannot silently delete doctor/KYC records. |
+| 5 | `Role.js` vs migration | `name` was `STRING` (255) in the model but `STRING(30)` in the migration. | The model is now `STRING(30)`. |
+| 6 | `20261118043551-create-user.cjs` | The file had been edited after it was applied, and `20261118053302-fix-user-timestamp-columns.cjs` had been deleted even though it is recorded as applied in `SequelizeMeta`. A fresh `db:migrate` failed with a duplicate `account_status` column. | Restored both files to the chain that was actually applied (`create-user` → `fix-user-timestamp-columns` → `update-user-email-and-account-status`). The table name is now `users`, and the timestamp migration's `down` was corrected. Databases that already ran these migrations are unaffected. |
+| 7 | `20261119055144-create-roles.js` | Empty placeholder that was never applied and duplicated `20261119110000-create-roles.cjs`. | Deleted. |
+| 8 | `create-user` migration | `account_status`/`is_email_verified` lacked `allowNull: false`. | Resolved by item 6: `094000` creates both columns as `NOT NULL`. |
+| 9 | `repositories/user.repository.js` | Imported each model file directly, so associations were not registered. | Now imports `db` from `models/index.js`. |
+| 10 | `tests/testRepository.js`, `tests/testUserService.js` | Imported a `user-service/` path that no longer exists. | Now import `../repositories/user.repository.js`. |
+| 11 | `services/user.service.js` | Login gave different messages for an unknown email and a wrong password, which revealed which emails are registered. | Both cases now throw `"Invalid email or password."`. |
+| 12 | `src/utils/auth.middleware.js` | A duplicate of `src/middleware/auth.middleware.js`. | Deleted. `testAuthMiddleware.js` now uses `src/middleware/auth.middleware.js`. |
+
+**Rule going forward:** never edit or delete a migration once it has been applied to anyone's database. Add a new migration instead.
+
+### 4.2 Doctor management and KYC — proposed
+
+#### `DoctorSpecialization` — table: `doctor_specializations` (proposed)
 
 | Attribute | Sequelize type | Constraints / purpose |
 |---|---|---|
@@ -276,7 +298,7 @@ The `DOCTOR` role must not be granted merely because a doctor profile exists. Ro
 | `specialization_id` | `INTEGER` | Required FK to `specializations.id` |
 | `created_at` / `updated_at` | `DATE` | Optional timestamps |
 
-Constraint: unique composite index on (`doctor_profile_id`, `specialization_id`). This permits one doctor to have multiple specializations and one specialization to belong to multiple doctors.
+Constraint: unique composite index on (`doctor_profile_id`, `specialization_id`). **Decision needed:** right now each doctor has a single `doctor_profiles.specialization_id`. Adopt this join table only if a doctor needs more than one specialization; if so, drop `specialization_id` from `doctor_profiles`.
 
 #### `DoctorKycDocument` — table: `doctor_kyc_documents`
 
@@ -294,7 +316,7 @@ Constraint: unique composite index on (`doctor_profile_id`, `specialization_id`)
 
 Store document files in private storage, not as database BLOBs by default. Authorize every download. Define retention and deletion rules before production.
 
-### 4.2 Doctor availability and appointment management
+### 4.3 Doctor availability and appointment management
 
 #### `DoctorAvailability` — table: `doctor_availabilities`
 
@@ -343,7 +365,7 @@ This table represents recurring availability rules. Actual booked appointment in
 
 Rules: prevent overlapping confirmed bookings for the same doctor; validate patient and doctor eligibility; use a transaction and an appropriate locking/conflict-control strategy during booking. Never rely only on a frontend availability check.
 
-### 4.3 Payments
+### 4.4 Payments
 
 #### `Payment` — table: `payments`
 
@@ -363,7 +385,7 @@ Rules: prevent overlapping confirmed bookings for the same doctor; validate pati
 
 Never treat a frontend redirect alone as proof of payment. Verify payment with the provider/server-side callback or API. Webhook processing must be authenticated, idempotent and safe against duplicate delivery. Do not hold a database transaction open while making a network request to the payment provider.
 
-### 4.4 Consultation and medical records
+### 4.5 Consultation and medical records
 
 #### `Consultation` — table: `consultations`
 
@@ -420,7 +442,7 @@ Prescription information is clinical data. Access must be restricted to the rele
 | `recorded_at` | `DATE` | Required UTC instant or documented clinical date semantics |
 | `created_at` / `updated_at` | `DATE` | Sequelize timestamps |
 
-### 4.5 Reviews
+### 4.6 Reviews
 
 #### `Review` — table: `reviews`
 
@@ -436,7 +458,7 @@ Prescription information is clinical data. Access must be restricted to the rele
 
 Only allow a review after an eligible consultation is completed. Verify that the patient owns the appointment being reviewed.
 
-### 4.6 Authentication tokens and account security
+### 4.7 Authentication tokens and account security
 
 #### `EmailVerificationToken` — table: `email_verification_tokens`
 
@@ -467,7 +489,7 @@ Use the same core fields as `EmailVerificationToken`: `id`, `user_id`, `token_ha
 
 Refresh-token support is a design choice to confirm; it is not required merely to issue short-lived access JWTs.
 
-### 4.7 Messaging and notifications
+### 4.8 Messaging and notifications
 
 #### `Conversation` — table: `conversations`
 
@@ -516,7 +538,7 @@ Constraint: unique composite index on (`conversation_id`, `user_id`).
 | `read_at` | `DATE` | Nullable |
 | `created_at` / `updated_at` | `DATE` | Sequelize timestamps |
 
-### 4.8 Optional medicine catalogue and audit log
+### 4.9 Optional medicine catalogue and audit log
 
 #### `Medicine` — table: `medicines` (only if a local catalogue/cache is needed)
 
@@ -551,29 +573,30 @@ Do not assume a Nepal medicine API or provider until one is selected and verifie
 
 ## 5. Relationships and cardinality
 
-| Relationship | Cardinality | Implementation |
-|---|---|---|
-| User — PatientProfile | One-to-zero/one | `patient_profiles.user_id` unique FK |
-| User — DoctorProfile | One-to-zero/one | `doctor_profiles.user_id` unique FK |
-| User — Role | Many-to-many | Through `user_roles` |
-| User — UserRole | One-to-many | `user_roles.user_id` |
-| Role — UserRole | One-to-many | `user_roles.role_id` |
-| DoctorProfile — Specialization | Many-to-many | Through `doctor_specializations` |
-| DoctorProfile — DoctorKycDocument | One-to-many | `doctor_kyc_documents.doctor_profile_id` |
-| DoctorProfile — DoctorAvailability | One-to-many | `doctor_availabilities.doctor_profile_id` |
-| PatientProfile — Appointment | One-to-many | `appointments.patient_profile_id` |
-| DoctorProfile — Appointment | One-to-many | `appointments.doctor_profile_id` |
-| Appointment — Payment | One-to-many | Allows payment attempts; confirm business rule |
-| Appointment — Consultation | One-to-zero/one | `consultations.appointment_id` unique |
-| Consultation — Prescription | One-to-many | `prescriptions.consultation_id` |
-| Prescription — PrescriptionItem | One-to-many | `prescription_items.prescription_id` |
-| PatientProfile — MedicalHistory | One-to-many | `medical_histories.patient_profile_id` |
-| Appointment — Review | One-to-zero/one | `reviews.appointment_id` unique |
-| Conversation — Message | One-to-many | `messages.conversation_id` |
-| Conversation — User | Many-to-many | Through `conversation_participants` |
-| User — Notification | One-to-many | `notifications.user_id` |
+| Relationship | Cardinality | Implementation | Status |
+|---|---|---|---|
+| User — PatientProfile | One-to-zero/one | `patient_profiles.user_id` unique FK; `User.hasOne(PatientProfile, as: "patientProfile")` | Implemented |
+| User — DoctorProfile | One-to-zero/one | `doctor_profiles.user_id` unique FK; `User.hasOne(DoctorProfile, as: "doctorProfile")` | Implemented |
+| User — DoctorProfile (approver) | One-to-many | `doctor_profiles.approved_by`; `as: "approvedDoctorProfiles"` / `"approver"` | Implemented |
+| User — Role | Many-to-many | Through `user_roles`; `as: "roles"` / `"users"` | Implemented |
+| User — UserRole | One-to-many | `user_roles.user_id`; `as: "userRoles"` | Implemented |
+| Role — UserRole | One-to-many | `user_roles.role_id`; `as: "userRoles"` | Implemented |
+| Specialization — DoctorProfile | One-to-many | `doctor_profiles.specialization_id`; `as: "doctors"` / `"specialization"` | Implemented (could change to many-to-many, see 4.2) |
+| DoctorProfile — DoctorKycDocument | One-to-many | `doctor_kyc_documents.doctor_profile_id` | Proposed |
+| DoctorProfile — DoctorAvailability | One-to-many | `doctor_availabilities.doctor_profile_id` | Proposed |
+| PatientProfile — Appointment | One-to-many | `appointments.patient_profile_id` | Proposed |
+| DoctorProfile — Appointment | One-to-many | `appointments.doctor_profile_id` | Proposed |
+| Appointment — Payment | One-to-many | Allows payment attempts; confirm business rule | Proposed |
+| Appointment — Consultation | One-to-zero/one | `consultations.appointment_id` unique | Proposed |
+| Consultation — Prescription | One-to-many | `prescriptions.consultation_id` | Proposed |
+| Prescription — PrescriptionItem | One-to-many | `prescription_items.prescription_id` | Proposed |
+| PatientProfile — MedicalHistory | One-to-many | `medical_histories.patient_profile_id` | Proposed |
+| Appointment — Review | One-to-zero/one | `reviews.appointment_id` unique | Proposed |
+| Conversation — Message | One-to-many | `messages.conversation_id` | Proposed |
+| Conversation — User | Many-to-many | Through `conversation_participants` | Proposed |
+| User — Notification | One-to-many | `notifications.user_id` | Proposed |
 
-All foreign-key delete/update actions must be selected deliberately. Do not cascade-delete clinical, payment, KYC or audit records merely because a user profile is removed. Define account deactivation, retention and deletion policies before production.
+Choose every foreign key's delete/update action on purpose. Do not cascade-delete clinical, payment, KYC or audit records just because a user or profile is removed. Define account deactivation, retention and deletion policies before production.
 
 ---
 
@@ -689,31 +712,37 @@ Never use the example secrets in a deployed environment. Validate required envir
 
 ## 8. Decisions to confirm before finalizing migrations
 
-These are open design decisions, not settled facts:
+Resolved:
 
-1. Confirm whether `is_email_verified` will become a BOOLEAN and whether a separate `account_status` ENUM will be added.
-2. Inspect the actual `Role.js`, `UserRole.js` and `models/index.js` definitions and associations before implementing RBAC.
-3. Decide whether every new account receives the `PATIENT` role and whether it receives a `PatientProfile` automatically.
-4. Decide whether a user can hold both `PATIENT` and `DOCTOR` roles simultaneously.
-5. Confirm doctor license/qualification fields and KYC document types against the actual Nepal licensing workflow.
-6. Confirm supported consultation modes and appointment status transitions.
-7. Confirm whether appointment booking requires payment before confirmation or allows a pending/unpaid reservation.
-8. Select the video provider and medicine data provider; do not assume either provider is finalized.
-9. Decide whether refresh tokens are required and define logout/revocation behavior.
-10. Confirm retention and deletion rules for medical, KYC, payment and audit records.
+- ~~Confirm whether `is_email_verified` becomes a BOOLEAN with a separate `account_status` ENUM.~~ Done (see Section 3).
+- ~~Inspect `Role.js`, `UserRole.js` and `models/index.js` before implementing RBAC.~~ Reviewed; see 4.1 and 4.1.7.
+- ~~Decide the `ON DELETE` behaviour for `doctor_profiles.user_id`.~~ `RESTRICT` (migration `20261119120000`).
 
-Do not create migrations for proposed fields until the relevant decisions have been reviewed and approved by the project team.
+Still open:
+
+1. Decide whether every new account gets the `PATIENT` role, and whether it also gets a `PatientProfile` automatically, in the same transaction.
+2. Decide whether a user can hold both the `PATIENT` and `DOCTOR` roles at the same time.
+3. Decide whether a doctor has one specialization (current `specialization_id`) or many (`doctor_specializations` join table).
+4. Decide whether `user_roles` needs `assigned_by` and `assigned_at` for auditing.
+5. Decide whether `patient_profiles.user_id` should also be `RESTRICT` instead of `CASCADE` once medical records reference patient profiles.
+6. Check doctor license and qualification fields and KYC document types against the actual Nepal licensing workflow.
+7. Confirm the supported consultation modes and appointment status transitions.
+8. Confirm whether booking needs payment before confirmation, or allows a pending/unpaid reservation.
+9. Choose the video provider and medicine data provider; do not assume either is decided.
+10. Decide whether refresh tokens are needed, and define logout/revocation behaviour.
+11. Confirm retention and deletion rules for medical, KYC, payment and audit records.
+
+Do not create migrations for proposed fields until the project team has reviewed and approved the related decisions.
 
 ---
 
 ## 9. Immediate next actions
 
-1. Review the current `User.js`, `Role.js`, `UserRole.js`, `PatientProfile.js`, `DoctorProfile.js`, `Specialization.js` and `models/index.js` implementations.
-2. Compare the current models and migrations with the proposed catalogue in this README.
-3. Agree on the Phase 1 identity/RBAC schema and any corrections to the existing `User` model.
-4. Update the model catalogue and relationship table with the agreed design.
-5. Create and run migrations only after the schema has been approved.
-6. Implement and test role assignment and `authorizeRoles()` middleware.
-7. Update the phase/task status tables whenever implementation or testing changes.
+1. Each developer runs `npm run db:migrate` to apply `20261119120000-restrict-doctor-profile-user-delete.cjs`.
+2. Registration: inside one transaction, create the user, assign the `PATIENT` role and create a `PatientProfile` (after decision 1).
+3. Implement `authorizeRoles()` middleware: load roles from `user_roles`, or add them to the JWT and re-check them for sensitive actions.
+4. Finish `updateProfile` and connect the HTTP server, routes and controllers (`GET`/`PUT` profile, register, login).
+5. Add a specializations seeder.
+6. Update the phase and task status tables whenever implementation or testing changes.
 
-**Next development target:** Finalize the Phase 1 identity and RBAC schema, then implement role-based authorization using the existing relational `Role` and `UserRole` design.
+**Next development target:** Default role assignment at registration, then role-based authorization.
