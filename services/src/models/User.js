@@ -38,9 +38,20 @@ const User = sequelize.define(
       allowNull: false,
     },
     is_email_verified: {
-      type: DataTypes.ENUM('ACTIVE', 'INACTIVE', 'SUSPENDED'),
-      defaultValue: 'ACTIVE',
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false
+
     },
+    account_status: {
+      type: DataTypes.ENUM(
+        "ACTIVE",
+        "INACTIVE",
+        "SUSPENDED"
+      ),
+      allowNull: false,
+      defaultValue: "ACTIVE"
+    }
   },
   {
     tableName: 'users',
