@@ -7,49 +7,48 @@ module.exports = {
         allowNull: false,
         autoIncrement: true,
         primaryKey: true,
-        type: Sequelize.INTEGER
+        type: Sequelize.INTEGER,
       },
       first_name: {
         type: Sequelize.STRING(100),
-        allowNull: false
+        allowNull: false,
       },
       last_name: {
         type: Sequelize.STRING(100),
-        allowNull: false
+        allowNull: false,
       },
       email: {
         type: Sequelize.STRING(150),
         allowNull: false,
-        unique: true
+        unique: true,
       },
       phone_number: {
         type: Sequelize.STRING(20),
         allowNull: true,
-      
       },
       password: {
         type: Sequelize.STRING(255),
-        allowNull: false
+        allowNull: false,
+      },
+      account_status: {
+        type: Sequelize.ENUM('ACTIVE', 'INACTIVE', 'SUSPENDED'),
+        defaultValue: 'ACTIVE',
       },
       is_email_verified: {
-        type: Sequelize.ENUM(
-          "ACTIVE",
-          "INACTIVE",
-          "SUSPENDED"
-        ),
-        defaultValue: "ACTIVE"
+        type: Sequelize.BOOLEAN,
+        defaultValue: false,
       },
-      createdAt: {
+      created_at: {
         allowNull: false,
-        type: Sequelize.DATE
+        type: Sequelize.DATE,
       },
-      updatedAt: {
+      updated_at: {
         allowNull: false,
-        type: Sequelize.DATE
-      }
+        type: Sequelize.DATE,
+      },
     });
   },
-  async down(queryInterface, Sequelize) {
+  async down(queryInterface) {
     await queryInterface.dropTable('Users');
-  }
+  },
 };
