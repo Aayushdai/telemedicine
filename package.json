@@ -33,11 +33,16 @@
     "format:check": "prettier --check .",
     "prepare": "husky",
 
-    "db:migration:create": "npx sequelize-cli migration:generate --migrations-path ./services/migrations --name",
-    "db:migrate": "npx sequelize-cli db:migrate --migrations-path ./services/migrations",
-    "db:migrate:undo": "npx sequelize-cli db:migrate:undo --migrations-path ./services/migrations",
-    "db:migrate:undo:all": "npx sequelize-cli db:migrate:undo:all --migrations-path ./services/migrations",
-    "db:migrate:status": "npx sequelize-cli db:migrate:status --migrations-path ./services/migrations"
+    "db:migration:create": "npx sequelize-cli migration:generate --config ./services/src/config/config.cjs --migrations-path ./services/migrations --name",
+    "db:migrate": "npx sequelize-cli db:migrate --config ./services/src/config/config.cjs --migrations-path ./services/migrations",
+    "db:migrate:undo": "npx sequelize-cli db:migrate:undo --config ./services/src/config/config.cjs --migrations-path ./services/migrations",
+    "db:migrate:undo:all": "npx sequelize-cli db:migrate:undo:all --config ./services/src/config/config.cjs --migrations-path ./services/migrations",
+    "db:migrate:status": "npx sequelize-cli db:migrate:status --config ./services/src/config/config.cjs --migrations-path ./services/migrations",
+
+    "db:seeder:create": "npx sequelize-cli seed:generate --config ./services/src/config/config.cjs --seeders-path ./services/seeders --name",
+    "db:seed": "npx sequelize-cli db:seed:all --config ./services/src/config/config.cjs --seeders-path ./services/seeders",
+    "db:seed:undo": "npx sequelize-cli db:seed:undo --config ./services/src/config/config.cjs --seeders-path ./services/seeders",
+    "db:seed:undo:all": "npx sequelize-cli db:seed:undo:all --config ./services/src/config/config.cjs --seeders-path ./services/seeders"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
