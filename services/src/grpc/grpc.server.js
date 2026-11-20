@@ -5,7 +5,7 @@ import { createDoctor } from './handlers/doctor/doctor.grpc.js';
 const grpcServer = new grpc.Server();
 
 grpcServer.addService(doctorProto.DoctorService.service, {
-  CreateDoctor: createDoctor,
+  createDoctorProfile: createDoctor,
 });
 
 const startGrpcServer = () => {

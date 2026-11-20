@@ -4,6 +4,7 @@ import { applyDoctorRole } from '../../../services/doctor.service.js';
 
 export const createDoctor = async (call, callback) => {
   try {
+    console.log('Received gRPC request:', call.request);
     const doctorInfo = call.request;
 
     const doctor = await applyDoctorRole(doctorInfo);

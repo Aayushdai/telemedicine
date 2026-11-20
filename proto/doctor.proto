@@ -12,7 +12,7 @@ message CreateDoctorRequest {
     int32 user_id = 1;
     string license_number = 2;
     string qualification = 3;
-    int32 experience_year = 4;
+    int32 experience_years = 4;
     string bio = 5;
     double consultation_fee = 6;
     string kyc_status = 7;
