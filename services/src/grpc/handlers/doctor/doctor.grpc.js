@@ -1,6 +1,6 @@
 import grpc from '@grpc/grpc-js';
 
-import { applyDoctorRole } from '../../services/doctor.service.js';
+import { applyDoctorRole } from '../../../services/doctor.service.js';
 
 export const createDoctor = async (call, callback) => {
   try {

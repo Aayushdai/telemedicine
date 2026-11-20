@@ -1,27 +1,26 @@
+
 syntax = "proto3";
 
 package Doctor;
 
-
-service DoctorService{
-    rpc createDoctorProfile (CreateDoctorRequest) return (DoctorResponse); 
+service DoctorService {
+    rpc createDoctorProfile (CreateDoctorRequest) returns (DoctorResponse);
 }
 
-//Request Data
-message CreateDoctorRequest{
+// Request Data
+message CreateDoctorRequest {
     int32 user_id = 1;
     string license_number = 2;
     string qualification = 3;
-    int32 experience_fee = 4;
+    int32 experience_year = 4;
     string bio = 5;
     double consultation_fee = 6;
     string kyc_status = 7;
 }
 
-//Response Data
+// Response Data
 message DoctorResponse {
-  string status = 1;
-  string message = 2;
-  string data = 3;
+    string status = 1;
+    string message = 2;
+    string data = 3;
 }
-

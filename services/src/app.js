@@ -1,4 +1,5 @@
-const user = {
-  name: 'pujan',
-};
-console.log('how are you?');
+import express from 'express';
+
+const app = express();
+
+export default app;
