@@ -1,5 +1,5 @@
 import { DataTypes } from 'sequelize';
-import sequelize from '../config/database.js';
+import sequelize from '../../../admin-service/src/config/database.js';
 
 const User = sequelize.define(
   'User',
@@ -45,18 +45,13 @@ const User = sequelize.define(
     is_email_verified: {
       type: DataTypes.BOOLEAN,
       allowNull: false,
-      defaultValue: false
-
+      defaultValue: false,
     },
     account_status: {
-      type: DataTypes.ENUM(
-        "ACTIVE",
-        "INACTIVE",
-        "SUSPENDED"
-      ),
+      type: DataTypes.ENUM('ACTIVE', 'INACTIVE', 'SUSPENDED'),
       allowNull: false,
-      defaultValue: "ACTIVE"
-    }
+      defaultValue: 'ACTIVE',
+    },
   },
   {
     tableName: 'users',

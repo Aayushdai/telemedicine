@@ -1,4 +1,3 @@
-
 import { DataTypes } from 'sequelize';
 import sequelize from '../config/database.js';
 
@@ -63,12 +62,7 @@ const DoctorProfile = sequelize.define(
       },
     },
     kyc_status: {
-      type: DataTypes.ENUM(
-        'NOT_SUBMITTED',
-        'PENDING',
-        'APPROVED',
-        'REJECTED'
-      ),
+      type: DataTypes.ENUM('NOT_SUBMITTED', 'PENDING', 'APPROVED', 'REJECTED'),
       allowNull: false,
       defaultValue: 'NOT_SUBMITTED',
     },
