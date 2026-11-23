@@ -1,9 +1,13 @@
 import { Sequelize } from 'sequelize';
 import dotenv from 'dotenv';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const currentFile = fileURLToPath(import.meta.url); //provides url of the current file
+const currentDir = path.dirname(currentFile); //finds the directory name of the current file
 
 dotenv.config({
-  path: path.resolve(),
+  path: path.resolve(currentDir, '../../../.env'),
 });
 
 const sequelize = new Sequelize(process.env.DB_NAME, process.env.DB_USER, process.env.DB_PASSWORD, {
