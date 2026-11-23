@@ -1,15 +1,15 @@
 import RefreshToken from '../models/refresh_token.js';
-
 class RefreshTokenrepository {
-  async create(tokenData) {
-    return await RefreshToken.create(tokenData);
+  async create(tokenData, options = {}) {
+    return await RefreshToken.create(tokenData, options);
   }
 
-  async findByTokenHash(tokenHash) {
+  async findByTokenHash(tokenHash, options = {}) {
     return await RefreshToken.findOne({
       where: {
         token_hash: tokenHash,
       },
+      ...options,
     });
   }
 
@@ -17,7 +17,7 @@ class RefreshTokenrepository {
     return await RefreshToken.findByPk(tokenId);
   }
 
-  async revokeById(tokenId) {
+  async revokeById(tokenId, options = {}) {
     const [updatedRowsCount] = await RefreshToken.update(
       {
         revoked_at: new Date(),
@@ -27,6 +27,7 @@ class RefreshTokenrepository {
           id: tokenId,
           revoked_at: null,
         },
+        ...options,
       },
     );
     return updatedRowsCount > 0;

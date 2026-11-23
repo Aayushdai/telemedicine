@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import dotenv from 'dotenv';
 import refreshTokenRepository from '../repositories/Refresh_token.repo.js';
+import sequelize from '../config/database.js';
 
 dotenv.config();
 
@@ -75,4 +76,87 @@ export const loginUser = async (email, password) => {
       role: user.role,
     },
   };
+};
+
+export const refreshAccessToken = async (refreshToken) => {
+  if (!refreshToken) {
+    throw new Error('Refresh token is required');
+  }
+  //verify jwt sign and expiration
+  let decoded;
+  try {
+    decoded = jwt.verify(refreshToken, process.env.REFRESH_TOKEN_SECRET);
+  } catch (error) {
+    throw new Error('Invalid or expired refresh token', {
+      cause: error,
+    });
+  }
+  //hash the received refresh token
+  const hashedRefreshToken = crypto.createHash('sha256').update(refreshToken).digest('hex');
+
+  return await sequelize.transaction(async (t) => {
+    const storedToken = await refreshTokenRepository.findByTokenHash(hashedRefreshToken, {
+      transaction: t,
+      lock: t.LOCK.UPDATE,
+    });
+
+    if (!storedToken) {
+      throw new Error('Refresh token not found');
+    }
+    //check whether the token has been revoked
+    if (storedToken.revoked_at !== null) {
+      throw new Error('Refresh token has been revoked');
+    }
+    if (new Date(storedToken.expires_at) <= new Date()) {
+      throw new Error('Refresh token has expired');
+    }
+
+    if (decoded.userId !== storedToken.user_id) {
+      throw new Error('Refresh token does not match the user');
+    }
+    const user = await UserRepository.findById(decoded.userId);
+
+    if (!user || user.account_status !== 'ACTIVE') {
+      throw new Error('User account is not active');
+    }
+
+    const isRevoked = await refreshTokenRepository.revokeById(storedToken.id, { transaction: t });
+    if (!isRevoked) {
+      throw new Error('Unable to revoke refresh token');
+    }
+
+    const accessToken = jwt.sign(
+      {
+        userId: user.id,
+        role: user.role,
+      },
+      process.env.JWT_SECRET,
+      {
+        expiresIn: process.env.JWT_EXPIRES_IN,
+      },
+    );
+    const newRefreshToken = jwt.sign(
+      {
+        userId: user.id,
+        role: user.role,
+      },
+      process.env.REFRESH_TOKEN_SECRET,
+      {
+        expiresIn: process.env.REFRESH_TOKEN_EXPIRES_IN,
+      },
+    );
+    const newHashedRefreshToken = crypto.createHash('sha256').update(newRefreshToken).digest('hex');
+    const newExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+
+    await refreshTokenRepository.create(
+      {
+        user_id: user.id,
+        token_hash: newHashedRefreshToken,
+        expires_at: newExpiresAt,
+      },
+      { transaction: t },
+    );
+
+    return { accessToken: accessToken, refreshToken: newRefreshToken };
+  });
 };
