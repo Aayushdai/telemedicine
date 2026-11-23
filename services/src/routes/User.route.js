@@ -1,10 +1,26 @@
 import express from 'express';
-import { refreshToken, login, register } from '../controllers/user.controller.js';
+import {
+  refreshToken,
+  login,
+  deleteAccount,
+  getAllUsersProfile,
+  updateProfile,
+  register,
+  getProfile,
+  logout,
+} from '../controllers/user.controller.js';
+import { authenticateUser } from '../middleware/auth.middleware.js';
 
 const router = express.Router();
 
 router.post('/refresh-token', refreshToken);
 router.post('/login', login);
 router.post('/register', register);
+router.get('/profile', authenticateUser, getProfile);
+// router.get('/users', authenticateUser, authorizeRoles('ADMIN'), getAllUsersProfile);
+router.put('/profile', authenticateUser, updateProfile);
+router.delete('/profile', authenticateUser, deleteAccount);
+
+router.post('/logout', authenticateUser, logout);
 
 export default router;

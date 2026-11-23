@@ -1,4 +1,13 @@
-import { refreshAccessToken, registerUser, loginUser } from '../services/User.services.js';
+import {
+  refreshAccessToken,
+  registerUser,
+  loginUser,
+  getUserProfile,
+  logoutUser,
+  deleteUserAccount,
+  getAllUsers,
+  updateUserProfile,
+} from '../services/User.services.js';
 
 export const register = async (req, res, next) => {
   try {
@@ -39,6 +48,73 @@ export const refreshToken = async (req, res, next) => {
       message: 'Access token refreshed successfully',
       accessToken: tokens.accessToken,
       refreshToken: tokens.refreshToken,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getProfile = async (req, res, next) => {
+  try {
+    const userId = req.user.userId;
+
+    const user = await getUserProfile(userId);
+    res.status(200).json({
+      message: 'User profile fetched successfully',
+      user,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const logout = async (req, res, next) => {
+  try {
+    const { refreshToken } = req.body;
+
+    await logoutUser(refreshToken);
+    res.status(200).json({
+      message: 'User logged out successfully',
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteAccount = async (req, res, next) => {
+  try {
+    const userId = req.user.userId;
+
+    await deleteUserAccount(userId);
+    res.status(200).json({
+      message: 'User account deleted successfully',
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getAllUsersProfile = async (req, res, next) => {
+  try {
+    const users = await getAllUsers();
+    res.status(200).json({
+      message: 'Users fetched successfully',
+      users,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateProfile = async (req, res, next) => {
+  try {
+    const userId = req.user.userId;
+    const updateData = req.body;
+
+    const updatedUser = await updateUserProfile(userId, updateData);
+    res.status(200).json({
+      message: 'User profile updated successfully',
+      user: updatedUser,
     });
   } catch (error) {
     next(error);

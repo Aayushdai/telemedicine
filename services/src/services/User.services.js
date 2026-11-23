@@ -165,3 +165,82 @@ export const refreshAccessToken = async (refreshToken) => {
     return { accessToken: accessToken, refreshToken: newRefreshToken };
   });
 };
+
+export const logoutUser = async (refreshToken) => {
+  if (!refreshToken) {
+    throw new Error('Refresh token is required');
+  }
+
+  const hashedRefreshToken = crypto.createHash('sha256').update(refreshToken).digest('hex');
+
+  const storedToken = await refreshTokenRepository.findByTokenHash(hashedRefreshToken);
+  if (!storedToken) {
+    throw new Error('Refresh token not found');
+  }
+
+  if (storedToken.revoked_at !== null) {
+    throw new Error('Refresh token has already been revoked');
+  }
+
+  const isRevoked = await refreshTokenRepository.revokeById(storedToken.id);
+  if (!isRevoked) {
+    throw new Error('Unable to revoke refresh token');
+  }
+
+  return { message: 'User logged out successfully' };
+};
+
+export const getUserProfile = async (userId) => {
+  const user = await UserRepository.findById(userId);
+  if (!user) {
+    throw new Error('User not found');
+  }
+  //object destructuring to remove password from the user object before returning it
+  const { password: _, ...userWithoutPassword } = user.toJSON();
+  return userWithoutPassword;
+};
+
+export const updateUserProfile = async (userId, updateData) => {
+  const user = await UserRepository.findById(userId);
+  if (!user) {
+    throw new Error('User not found');
+  }
+
+  const allowedFields = ['first_name', 'last_name', 'phone_number'];
+  const filteredData = {};
+
+  for (const key of allowedFields) {
+    if (updateData[key] !== undefined) {
+      filteredData[key] = updateData[key];
+    }
+  }
+
+  if (Object.keys(filteredData).length === 0) {
+    throw new Error('No valid fields provided for update');
+  }
+
+  Object.assign(user, filteredData);
+
+  await user.save();
+
+  const { password: _, ...userWithoutPassword } = user.toJSON();
+  return userWithoutPassword;
+};
+
+export const deleteUserAccount = async (userId) => {
+  const user = await UserRepository.findById(userId);
+  if (!user) {
+    throw new Error('User not found');
+  }
+
+  await user.destroy();
+  return { message: 'User account deleted successfully' };
+};
+
+export const getAllUsers = async () => {
+  const users = await UserRepository.findAll();
+  return users.map((user) => {
+    const { password: _, ...userWithoutPassword } = user.toJSON();
+    return userWithoutPassword;
+  });
+};
