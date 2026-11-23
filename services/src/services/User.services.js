@@ -56,12 +56,10 @@ export const loginUser = async (email, password) => {
   );
   const hashedRefreshToken = crypto.createHash('sha256').update(refreshToken).digest('hex');
 
-  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-
   await refreshTokenRepository.create({
     user_id: user.id,
     token_hash: hashedRefreshToken,
-    expires_at: expiresAt,
+    expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days from now
   });
 
   return {
@@ -82,6 +80,7 @@ export const refreshAccessToken = async (refreshToken) => {
   if (!refreshToken) {
     throw new Error('Refresh token is required');
   }
+
   //verify jwt sign and expiration
   let decoded;
   try {
@@ -91,15 +90,18 @@ export const refreshAccessToken = async (refreshToken) => {
       cause: error,
     });
   }
-  //hash the received refresh token
+
+  //hash the received refresh token: convert the refresh token into hash so we can search it in the db
   const hashedRefreshToken = crypto.createHash('sha256').update(refreshToken).digest('hex');
 
+  //db transaction to ensure atomicity of the operations: find, revoke, create
   return await sequelize.transaction(async (t) => {
+    //look in db
     const storedToken = await refreshTokenRepository.findByTokenHash(hashedRefreshToken, {
       transaction: t,
       lock: t.LOCK.UPDATE,
     });
-
+    //does token exist in db?
     if (!storedToken) {
       throw new Error('Refresh token not found');
     }
@@ -110,21 +112,23 @@ export const refreshAccessToken = async (refreshToken) => {
     if (new Date(storedToken.expires_at) <= new Date()) {
       throw new Error('Refresh token has expired');
     }
-
+    //check token ownership
     if (decoded.userId !== storedToken.user_id) {
       throw new Error('Refresh token does not match the user');
     }
+
+    //chekc user account status
     const user = await UserRepository.findById(decoded.userId);
 
     if (!user || user.account_status !== 'ACTIVE') {
       throw new Error('User account is not active');
     }
-
+    //revoke the old refresh token
     const isRevoked = await refreshTokenRepository.revokeById(storedToken.id, { transaction: t });
     if (!isRevoked) {
       throw new Error('Unable to revoke refresh token');
     }
-
+    //generate new access
     const accessToken = jwt.sign(
       {
         userId: user.id,
@@ -135,6 +139,7 @@ export const refreshAccessToken = async (refreshToken) => {
         expiresIn: process.env.JWT_EXPIRES_IN,
       },
     );
+    //new refresh tokens
     const newRefreshToken = jwt.sign(
       {
         userId: user.id,
@@ -147,7 +152,7 @@ export const refreshAccessToken = async (refreshToken) => {
     );
     const newHashedRefreshToken = crypto.createHash('sha256').update(newRefreshToken).digest('hex');
     const newExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-
+    // store new refresh token
     await refreshTokenRepository.create(
       {
         user_id: user.id,

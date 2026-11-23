@@ -1,11 +1,9 @@
-import express from "express";
+import express from 'express';
+
+import userRoutes from './routes/User.route.js';
 
 const app = express();
 app.use(express.json());
-
-const user = {
-  name: 'pujan',
-};
-console.log('how are you?');
+app.use('/api/users', userRoutes);
 
 export default app;
