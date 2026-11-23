@@ -1,6 +1,4 @@
 import User from "./User.js";
-import Role from "./Role.js";
-import UserRole from "./UserRole.js";
 import PatientProfile from "./PatientProfile.js";
 import DoctorProfile from "./DoctorProfile.js";
 import Specialization from "./Specialization.js";
@@ -27,42 +25,7 @@ DoctorProfile.belongsTo(User, {
     as: "user"
 });
 
-// User - Role (Many-to-Many)
-User.belongsToMany(Role, {
-    through: UserRole,
-    foreignKey: "user_id",
-    otherKey: "role_id",
-    as: "roles"
-});
 
-Role.belongsToMany(User, {
-    through: UserRole,
-    foreignKey: "role_id",
-    otherKey: "user_id",
-    as: "users"
-});
-
-// User - UserRole
-User.hasMany(UserRole, {
-    foreignKey: "user_id",
-    as: "userRoles"
-});
-
-UserRole.belongsTo(User, {
-    foreignKey: "user_id",
-    as: "user"
-});
-
-// Role - UserRole
-Role.hasMany(UserRole, {
-    foreignKey: "role_id",
-    as: "userRoles"
-});
-
-UserRole.belongsTo(Role, {
-    foreignKey: "role_id",
-    as: "role"
-});
 
 // DoctorProfile - Specialization
 DoctorProfile.belongsTo(Specialization, {
@@ -75,21 +38,10 @@ Specialization.hasMany(DoctorProfile, {
     as: "doctors"
 });
 
-// User - DoctorProfile (Admin who approved the doctor)
-User.hasMany(DoctorProfile, {
-    foreignKey: "approved_by",
-    as: "approvedDoctorProfiles"
-});
 
-DoctorProfile.belongsTo(User, {
-    foreignKey: "approved_by",
-    as: "approver"
-});
 
 const db = {
     User,
-    Role,
-    UserRole,
     PatientProfile,
     DoctorProfile,
     Specialization

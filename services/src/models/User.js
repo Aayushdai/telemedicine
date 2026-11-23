@@ -37,6 +37,11 @@ const User = sequelize.define(
       type: DataTypes.STRING(255),
       allowNull: false,
     },
+    role: {
+      type: DataTypes.ENUM('PATIENT', 'DOCTOR', 'ADMIN'),
+      allowNull: false,
+      defaultValue: 'PATIENT',
+    },
     is_email_verified: {
       type: DataTypes.BOOLEAN,
       allowNull: false,
