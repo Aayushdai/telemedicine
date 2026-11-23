@@ -1,3 +1,4 @@
+
 import { DataTypes } from 'sequelize';
 import sequelize from '../config/database.js';
 
@@ -30,7 +31,6 @@ const DoctorProfile = sequelize.define(
       onUpdate: 'CASCADE',
       onDelete: 'RESTRICT',
     },
-    // Nullable: a profile can exist before the doctor submits KYC details.
     license_number: {
       type: DataTypes.STRING(100),
       allowNull: true,
@@ -47,6 +47,10 @@ const DoctorProfile = sequelize.define(
         min: 0,
       },
     },
+    graduated_from: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+    },
     bio: {
       type: DataTypes.TEXT,
       allowNull: true,
@@ -59,19 +63,14 @@ const DoctorProfile = sequelize.define(
       },
     },
     kyc_status: {
-      type: DataTypes.ENUM('NOT_SUBMITTED', 'PENDING', 'APPROVED', 'REJECTED'),
+      type: DataTypes.ENUM(
+        'NOT_SUBMITTED',
+        'PENDING',
+        'APPROVED',
+        'REJECTED'
+      ),
       allowNull: false,
       defaultValue: 'NOT_SUBMITTED',
-    },
-    approved_by: {
-      type: DataTypes.INTEGER,
-      allowNull: true,
-      references: {
-        model: 'users',
-        key: 'id',
-      },
-      onUpdate: 'CASCADE',
-      onDelete: 'SET NULL',
     },
     approved_at: {
       type: DataTypes.DATE,
