@@ -1,5 +1,5 @@
 import grpc from '@grpc/grpc-js';
-import doctorProto from '../docotor/doctor.proto.js';
+import doctorProto from '../doctor/doctor.proto.js';
 
 const GRPC_SERVICE_URL = process.env.GRPC_SERVICE_URL;
 

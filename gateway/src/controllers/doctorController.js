@@ -1,4 +1,4 @@
-import { createDoctorProfile } from '../grpc/docotor/doctor.service.js';
+import { createDoctorProfile } from '../grpc/doctor/doctor.service.js';
 
 export const applyDoctorRole = async (req, res, next) => {
   try {
@@ -14,6 +14,10 @@ export const applyDoctorRole = async (req, res, next) => {
       data: doctorData,
     });
   } catch (error) {
-    return res.status(401).send(error);
+    return res.status(502).json({
+      status: 'error',
+      message: 'Unable to create doctor profile',
+      details: error.details || error.message,
+    });
   }
 };
