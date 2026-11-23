@@ -5,8 +5,14 @@
   "homepage": "https://github.com/samratpoudel444/Telemedicine-Platform#readme",
   "workspaces": [
     "gateway",
-    "notification-worker",
-    "services"
+    "services/auth-service",
+    "services/user-service",
+    "services/doctor-service",
+    "services/appointment-service",
+    "services/consultant-service",
+    "services/payment-service",
+    "services/admin-service",
+    "services/notification-service"
   ],
   "bugs": {
     "url": "https://github.com/samratpoudel444/Telemedicine-Platform/issues"
@@ -22,21 +28,42 @@
   },
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "concurrently \"npm run dev --workspace=gateway\" \"npm run dev --workspace=services\" \"npm run dev --workspace=notification-worker\"",
-    "start": "concurrently \"npm run start --workspace=gateway\" \"npm run start --workspace=services\" \"npm run start --workspace=notification-worker\"",
     "dev:gateway": "npm run dev --workspace=gateway",
-    "dev:services": "npm run dev --workspace=services",
-    "dev:worker": "npm run dev --workspace=notification-worker",
+    "dev:auth": "npm run dev --workspace=services/auth-service",
+    "dev:user": "npm run dev --workspace=services/user-service",
+    "dev:doctor": "npm run dev --workspace=services/doctor-service",
+    "dev:appointment": "npm run dev --workspace=services/appointment-service",
+    "dev:consultant": "npm run dev --workspace=services/consultant-service",
+    "dev:payment": "npm run dev --workspace=services/payment-service",
+    "dev:admin": "npm run dev --workspace=services/admin-service",
+    "dev:notification": "npm run dev --workspace=services/notification-service",
+
+    "dev": "concurrently \"npm run dev:gateway\" \"npm run dev:notification-worker\" \"npm run dev:auth\" \"npm run dev:user\" \"npm run dev:doctor\" \"npm run dev:appointment\" \"npm run dev:consultant\" \"npm run dev:payment\" \"npm run dev:admin\" \"npm run dev:notification\"",
+
+    "start:gateway": "npm run start --workspace=gateway",
+    "start:notification-worker": "npm run start --workspace=notification-worker",
+    "start:auth": "npm run start --workspace=services/auth-service",
+    "start:user": "npm run start --workspace=services/user-service",
+    "start:doctor": "npm run start --workspace=services/doctor-service",
+    "start:appointment": "npm run start --workspace=services/appointment-service",
+    "start:consultant": "npm run start --workspace=services/consultant-service",
+    "start:payment": "npm run start --workspace=services/payment-service",
+    "start:admin": "npm run start --workspace=services/admin-service",
+    "start:notification": "npm run start --workspace=services/notification-service",
+    
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
+    
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky",
+    
     "db:migration:create": "npx sequelize-cli migration:generate --config ./services/src/config/config.cjs --migrations-path ./services/migrations --name",
     "db:migrate": "npx sequelize-cli db:migrate --config ./services/src/config/config.cjs --migrations-path ./services/migrations",
     "db:migrate:undo": "npx sequelize-cli db:migrate:undo --config ./services/src/config/config.cjs --migrations-path ./services/migrations",
     "db:migrate:undo:all": "npx sequelize-cli db:migrate:undo:all --config ./services/src/config/config.cjs --migrations-path ./services/migrations",
     "db:migrate:status": "npx sequelize-cli db:migrate:status --config ./services/src/config/config.cjs --migrations-path ./services/migrations",
+    
     "db:seeder:create": "npx sequelize-cli seed:generate --config ./services/src/config/config.cjs --seeders-path ./services/seeders --name",
     "db:seed": "npx sequelize-cli db:seed:all --config ./services/src/config/config.cjs --seeders-path ./services/seeders",
     "db:seed:undo": "npx sequelize-cli db:seed:undo --config ./services/src/config/config.cjs --seeders-path ./services/seeders",
