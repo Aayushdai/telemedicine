@@ -17,11 +17,7 @@ const Specialization = sequelize.define(
             type: DataTypes.TEXT,
             allowNull: true
         },
-        is_active: {
-            type: DataTypes.BOOLEAN,
-            allowNull: false,
-            defaultValue: true
-        }
+
     },
     {
         tableName: "specializations",

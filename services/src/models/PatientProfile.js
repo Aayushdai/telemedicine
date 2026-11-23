@@ -20,7 +20,7 @@ const PatientProfile = sequelize.define(
             onUpdate: "CASCADE",
             onDelete: "CASCADE"
         },
-        date_of_birth: {
+    date_of_birth: {
             type: DataTypes.DATEONLY,
             allowNull: true
     },
@@ -32,14 +32,7 @@ const PatientProfile = sequelize.define(
         type: DataTypes.STRING(255),
         allowNull: true
     },
-    emergency_contact_name: {
-        type: DataTypes.STRING(100),
-        allowNull: true
-    },
-    emergency_contact_phone: {
-        type: DataTypes.STRING(20),
-        allowNull: true
-    }
+
 },
 {
     tableName: "patient_profiles",
