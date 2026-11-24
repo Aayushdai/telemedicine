@@ -1,4 +1,3 @@
-
 'use strict';
 
 export async function up(queryInterface, Sequelize) {
@@ -53,8 +52,6 @@ export async function down(queryInterface, Sequelize) {
   await queryInterface.dropTable('patient_profiles');
 
   if (queryInterface.sequelize.getDialect() === 'postgres') {
-    await queryInterface.sequelize.query(
-      'DROP TYPE IF EXISTS "enum_patient_profiles_gender";'
-    );
+    await queryInterface.sequelize.query('DROP TYPE IF EXISTS "enum_patient_profiles_gender";');
   }
 }

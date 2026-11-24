@@ -1,4 +1,3 @@
-
 'use strict';
 
 export async function up(queryInterface, Sequelize) {
@@ -65,12 +64,7 @@ export async function up(queryInterface, Sequelize) {
     },
 
     kyc_status: {
-      type: Sequelize.ENUM(
-        'NOT_SUBMITTED',
-        'PENDING',
-        'APPROVED',
-        'REJECTED'
-      ),
+      type: Sequelize.ENUM('NOT_SUBMITTED', 'PENDING', 'APPROVED', 'REJECTED'),
       allowNull: false,
       defaultValue: 'NOT_SUBMITTED',
     },
@@ -101,8 +95,6 @@ export async function down(queryInterface, Sequelize) {
   await queryInterface.dropTable('doctor_profiles');
 
   if (queryInterface.sequelize.getDialect() === 'postgres') {
-    await queryInterface.sequelize.query(
-      'DROP TYPE IF EXISTS "enum_doctor_profiles_kyc_status";'
-    );
+    await queryInterface.sequelize.query('DROP TYPE IF EXISTS "enum_doctor_profiles_kyc_status";');
   }
 }

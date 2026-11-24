@@ -1,4 +1,3 @@
-
 'use strict';
 
 export async function up(queryInterface, Sequelize) {
@@ -71,11 +70,7 @@ export async function down(queryInterface, Sequelize) {
 
   // PostgreSQL: remove the ENUM type created for this column.
   if (queryInterface.sequelize.getDialect() === 'postgres') {
-    await queryInterface.sequelize.query(
-      'DROP TYPE IF EXISTS "enum_users_role";'
-    );
-    await queryInterface.sequelize.query(
-      'DROP TYPE IF EXISTS "enum_users_account_status";'
-    );
+    await queryInterface.sequelize.query('DROP TYPE IF EXISTS "enum_users_role";');
+    await queryInterface.sequelize.query('DROP TYPE IF EXISTS "enum_users_account_status";');
   }
 }
