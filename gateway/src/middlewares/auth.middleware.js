@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken';
 
-const authenticateUser = (req, res, next) => {
+export const authenticateUser = (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
 
@@ -25,4 +25,3 @@ const authenticateUser = (req, res, next) => {
     next(error);
   }
 };
-export default authenticateUser;
