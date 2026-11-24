@@ -1,4 +1,4 @@
-import doctorClient from '../clients/doctor.client.js';
+import doctorClient from '../grpc/clients/doctor.client.js';
 
 export const createDoctorProfile = (doctorData) => {
   return new Promise((resolve, reject) => {

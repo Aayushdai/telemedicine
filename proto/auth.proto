@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package Auth;
+
+ service AuthService {
+    rpc registerUser (RegisterUserRequest) returns (RegisterUserResponse);
+ }
+
+ // Register Request
+message RegisterUserRequest {
+    string first_name = 1;
+    string last_name = 2;
+    string email = 3;
+    string phone_number = 4;
+    string password = 5;
+}
+
+// Register Response
+message RegisterUserResponse {
+    int32 status = 1;
+    string message = 2;
+}
