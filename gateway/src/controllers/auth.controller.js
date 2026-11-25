@@ -1,15 +1,4 @@
-// import {
-//   refreshAccessToken,
-//   registerUser,
-//   loginUser,
-//   getUserProfile,
-//   logoutUser,
-//   deleteUserAccount,
-//   getAllUsers,
-//   updateUserProfile,
-// } from '../services/User.services.js';
-
-import { registerAccount } from '../services/auth.service.js';
+import { registerAccount, loginUser } from '../services/auth.service.js';
 
 export const register = async (req, res, next) => {
   try {
@@ -26,22 +15,22 @@ export const register = async (req, res, next) => {
   }
 };
 
-// export const login = async (req, res, next) => {
-// try {
-// const { email, password } = req.body;
-//
-// const user = await loginUser(email, password);
-// res.status(200).json({
-// message: 'User logged in successfully',
-// accessToken: user.accessToken,
-// refreshToken: user.refreshToken,
-// user: user.user,
-// });
-// } catch (error) {
-// next(error);
-// }
-// };
-//
+export const login = async (req, res, next) => {
+  try {
+    const { email, password } = req.body;
+
+    const user = await loginUser(email, password);
+    res.status(200).json({
+      message: 'User logged in successfully',
+      accessToken: user.accessToken,
+      refreshToken: user.refreshToken,
+      user: user.user,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // export const refreshToken = async (req, res, next) => {
 // try {
 // const { refreshToken } = req.body;
