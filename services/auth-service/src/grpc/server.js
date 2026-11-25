@@ -3,7 +3,7 @@ import protoLoader from '@grpc/proto-loader';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
-import { registerUserHandler } from './handlers/auth.handler.js';
+import { registerUserHandler, loginUserHandler } from './handlers/auth.handler.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -28,6 +28,7 @@ const grpcServer = new grpc.Server();
 // Register AuthService methods
 grpcServer.addService(authProto.AuthService.service, {
   registerUser: registerUserHandler,
+  loginUser: loginUserHandler,
 });
 
 // Start gRPC server

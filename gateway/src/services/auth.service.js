@@ -10,3 +10,14 @@ export const registerAccount = (registerData) => {
     });
   });
 };
+
+export const loginUser = (email, password) => {
+  return new Promise((resolve, reject) => {
+    authClient.loginUser({ email, password }, (error, response) => {
+      if (error) {
+        return reject(error);
+      }
+      resolve(response);
+    });
+  });
+};

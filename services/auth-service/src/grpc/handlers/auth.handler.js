@@ -1,5 +1,5 @@
 import grpc from '@grpc/grpc-js';
-import { registerUser } from '../../services/User.services.js';
+import { registerUser, loginUser } from '../../services/User.services.js';
 
 export const registerUserHandler = async (call, callback) => {
   try {
@@ -30,5 +30,27 @@ export const registerUserHandler = async (call, callback) => {
       code: grpcCode,
       message: grpcCode === grpc.status.INTERNAL ? 'Failed to register user' : error.message,
     });
+  }
+};
+
+export const loginUserHandler = async (call, callback) => {
+  try {
+    const { email, password } = call.request;
+    const user = await loginUser(email, password);
+    callback(null, {
+      accessToken: user.accessToken,
+      refreshToken: user.refreshToken,
+      user: {
+        id: user.user.id,
+        first_name: user.user.first_name,
+        last_name: user.user.last_name,
+        email: user.user.email,
+        phone_number: user.user.phone_number,
+        role: user.role,
+      },
+    });
+  } catch (error) {
+    console.log(error);
+    callback(error);
   }
 };

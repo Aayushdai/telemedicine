@@ -1,5 +1,5 @@
-import { errorResponse } from '../utils/apiResponse';
-import { AppError } from '../utils/AppError';
+import { errorResponse } from '../utils/apiResponse.js';
+import { AppError } from '../utils/AppError.js';
 
 export const errorHandler = (err, _req, res, _next) => {
   if (err instanceof AppError) {
@@ -8,5 +8,5 @@ export const errorHandler = (err, _req, res, _next) => {
     const error = err.error;
     return errorResponse(res, statusCode, message, error);
   }
-  return errorResponse(res, 500, 'something went wrong');
+  return errorResponse(res, 500, 'Internal server Error', err.message);
 };
