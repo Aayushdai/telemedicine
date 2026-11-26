@@ -20,6 +20,15 @@ export const login = async (req, res, next) => {
     const { email, password } = req.body;
 
     const user = await loginUser(email, password);
+
+    res.cookie('refreshToken', user.refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/api/v1/auth',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+
     res.status(200).json({
       message: 'User logged in successfully',
       accessToken: user.accessToken,
