@@ -46,7 +46,7 @@ export const loginUserHandler = async (call, callback) => {
         last_name: user.user.last_name,
         email: user.user.email,
         phone_number: user.user.phone_number,
-        role: user.role,
+        role: user.user.role,
       },
     });
   } catch (error) {
