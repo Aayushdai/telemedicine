@@ -1,0 +1,21 @@
+import { z } from 'zod';
+
+export const doctorRoleSchema = z.object({
+  specialization_id: z.number().int('Id must be integer').positive('Id must be positive'),
+  license_number: z
+    .string()
+    .trim()
+    .min(1, 'license number is required')
+    .max(30, 'invalid license number'),
+  qualification: z.string().trim().min(1, 'Qualification/Degree REquired'),
+  experience_years: z
+    .number()
+    .int('Experience must be an integer')
+    .min(0, 'Experience cannot be negative'),
+  graduated_from: z
+    .string()
+    .trim()
+    .min(1, 'Graduated from cannot be empty')
+    .max(255, 'Graduated from cannot exceed 255 characters'),
+  bio: z.string().trim().min(1, 'Bio cannot be empty').nullable().optional(),
+});

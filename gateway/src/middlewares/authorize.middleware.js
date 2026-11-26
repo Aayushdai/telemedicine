@@ -1,4 +1,4 @@
-export const authorizeRoles = (...roles) => {
+export const authorizeRoles = (role) => {
   return (req, res, next) => {
     //check if user auntheticated
     if (!req.user) {
@@ -6,12 +6,12 @@ export const authorizeRoles = (...roles) => {
         message: 'Authentication required',
       });
     }
-    //check is roles is permitted
-    if (!roles.includes(req.user.role)) {
-      return res.status(403).json({
-        message: 'You are not authorized to access this resource',
-      });
+
+    if (req.user.role === role) {
+      next();
     }
-    next();
+    return res.status(403).json({
+      message: 'You are not authorized to access this resource',
+    });
   };
 };

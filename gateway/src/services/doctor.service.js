@@ -6,7 +6,6 @@ export const createDoctorProfile = (doctorData) => {
       if (error) {
         return reject(error);
       }
-
       resolve(response);
     });
   });

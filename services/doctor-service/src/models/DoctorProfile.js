@@ -62,9 +62,9 @@ const DoctorProfile = sequelize.define(
       },
     },
     kyc_status: {
-      type: DataTypes.ENUM('NOT_SUBMITTED', 'PENDING', 'APPROVED', 'REJECTED'),
+      type: DataTypes.ENUM('PENDING', 'APPROVED', 'REJECTED'),
       allowNull: false,
-      defaultValue: 'NOT_SUBMITTED',
+      defaultValue: 'PENDING',
     },
     approved_at: {
       type: DataTypes.DATE,

@@ -64,9 +64,9 @@ export async function up(queryInterface, Sequelize) {
     },
 
     kyc_status: {
-      type: Sequelize.ENUM('NOT_SUBMITTED', 'PENDING', 'APPROVED', 'REJECTED'),
+      type: Sequelize.ENUM('PENDING', 'APPROVED', 'REJECTED'),
       allowNull: false,
-      defaultValue: 'NOT_SUBMITTED',
+      defaultValue: 'PENDING',
     },
 
     approved_at: {
