@@ -8,7 +8,7 @@ export const authorizeRoles = (role) => {
     }
 
     if (req.user.role === role) {
-      next();
+      return next();
     }
     return res.status(403).json({
       message: 'You are not authorized to access this resource',
