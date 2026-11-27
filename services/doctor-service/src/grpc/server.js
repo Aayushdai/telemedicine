@@ -26,7 +26,7 @@ const doctorProto = grpc.loadPackageDefinition(packageDefinition).Doctor;
 const grpcServer = new grpc.Server();
 
 grpcServer.addService(doctorProto.DoctorService.service, {
-  applyDoctorRole: applyDoctorRoleHandler,
+  createDoctorProfile: applyDoctorRoleHandler,
 });
 
 // Start gRPC server

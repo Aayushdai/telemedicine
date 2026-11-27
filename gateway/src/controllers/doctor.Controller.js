@@ -1,20 +1,26 @@
-import { createDoctorProfile } from '../services/doctor.service.js';
+import { applyForDoctorRole } from '../services/doctor.service.js';
 import { sucessResponse } from '../utils/apiResponse.js';
+import { getGrpcStatusInfo } from '../utils/statusLookup.js';
+import { AppError } from '../utils/AppError.js';
 
-export const applyDoctorRole = async (req, res, _next) => {
+export const applyDoctorRole = async (req, res, next) => {
   try {
     const doctorInfo = req.body;
+    doctorInfo.user_id = Number(req.user.userId);
 
-    const response = await createDoctorProfile(doctorInfo);
+    const response = await applyForDoctorRole(doctorInfo);
 
-    const doctorData = JSON.parse(response.data);
-
-    return sucessResponse(res, response.status, response.message, doctorData);
+    return sucessResponse(res, response.status, response.message);
   } catch (error) {
-    return res.status(502).json({
-      status: 'error',
-      message: 'Unable to create doctor profile',
-      details: error.details || error.message,
-    });
+    if (error instanceof AppError) {
+      return next(error);
+    }
+
+    if (typeof error.code === 'number') {
+      const httpInfo = getGrpcStatusInfo(error.code);
+      return next(new AppError(httpInfo.httpCode, error.details));
+    }
+
+    return next(error);
   }
 };
