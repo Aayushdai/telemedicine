@@ -1,0 +1,54 @@
+import PatientRepository from '../repository/patient.repo.js';
+
+// Flattens a PatientProfile (with included User) into the shape the proto expects.
+// gRPC drops unknown fields, so a nested `user` object would never reach the gateway.
+const toPatientDTO = (patient) => {
+  if (!patient) return null;
+  const p = patient.toJSON ? patient.toJSON() : patient;
+  return {
+    id: p.id,
+    user_id: p.user_id,
+    date_of_birth: p.date_of_birth || '',
+    gender: p.gender || '',
+    address: p.address || '',
+    first_name: p.user?.first_name || '',
+    last_name: p.user?.last_name || '',
+    email: p.user?.email || '',
+    phone_number: p.user?.phone_number || '',
+  };
+};
+
+export const createPatientProfile = async ({ user_id, date_of_birth, gender, address }) => {
+  await PatientRepository.createPatientProfile({ user_id, date_of_birth, gender, address });
+  // Re-fetch so the associated User is included
+  const patient = await PatientRepository.getPatientProfile(user_id);
+  return toPatientDTO(patient);
+};
+
+// Returns null when no profile exists for this user
+export const getPatientProfile = async (userId) => {
+  const patient = await PatientRepository.getPatientProfile(userId);
+  return toPatientDTO(patient);
+};
+
+// Returns the updated profile, or null when no profile exists for this user
+export const updatePatientProfile = async (userId, { date_of_birth, gender, address }) => {
+  const existing = await PatientRepository.getPatientProfile(userId);
+  if (!existing) return null;
+
+  await PatientRepository.updatePatientProfile(userId, { date_of_birth, gender, address });
+
+  const updated = await PatientRepository.getPatientProfile(userId);
+  return toPatientDTO(updated);
+};
+
+// Returns true if a profile was deleted
+export const deletePatientProfile = async (userId) => {
+  const deletedRows = await PatientRepository.deletePatientProfile(userId);
+  return deletedRows > 0;
+};
+
+export const getAllPatients = async () => {
+  const patients = await PatientRepository.getAllPatients();
+  return patients.map(toPatientDTO);
+};

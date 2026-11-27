@@ -26,7 +26,8 @@ export const createProfile = async (req, res) => {
 
 export const getProfile = async (req, res) => {
   try {
-    const patientId = req.params.id;
+    // /myprofile has no :id param — use the logged-in user's id from the JWT
+    const patientId = req.user.userId;
     const response = await GetPatientProfile(patientId);
     return res.status(200).json({
       status: 'success',

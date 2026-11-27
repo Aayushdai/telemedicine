@@ -1,4 +1,4 @@
-import User from '../models/User.js';
+import { User } from '../models/index.js';
 class UserRepository {
   async create(userData) {
     return await User.create(userData);
