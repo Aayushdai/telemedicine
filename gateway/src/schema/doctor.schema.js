@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const doctorRoleSchema = z.object({
+  user_id: z.number().int().positive().optional(),
   specialization_id: z.number().int('Id must be integer').positive('Id must be positive'),
   license_number: z
     .string()

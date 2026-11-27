@@ -10,17 +10,17 @@ service DoctorService {
 // Request Data
 message CreateDoctorRequest {
     int32 user_id = 1;
-    string license_number = 2;
-    string qualification = 3;
-    int32 experience_years = 4;
-    string bio = 5;
-    double consultation_fee = 6;
-    string kyc_status = 7;
+    int32 specialization_id =2;
+    string license_number = 3;
+    string qualification = 4;
+    int32 experience_years = 5;
+    string graduated_from = 6;
+    string bio = 7;
+
 }
 
 // Response Data
 message DoctorResponse {
     string status = 1;
     string message = 2;
-    string data = 3;
 }

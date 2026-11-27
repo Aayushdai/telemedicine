@@ -1,6 +1,7 @@
+import { getGrpcStatusInfo } from './statusLookup.js';
 export class AppError extends Error {
-  constructor(statusCode, message, error) {
-    super(message);
+  constructor(statusCode, error) {
+    super(getGrpcStatusInfo(statusCode).httpName);
 
     this.statusCode = statusCode;
 

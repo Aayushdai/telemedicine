@@ -8,7 +8,6 @@ const validationMiddleware = (schema) => {
       return errorResponse(
         res,
         400,
-        'Validation Failed',
         result.error.issues.map((issue) => ({
           field: issue.path.join('.'),
           message: issue.message,
