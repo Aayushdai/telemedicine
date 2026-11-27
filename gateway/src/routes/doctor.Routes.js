@@ -15,6 +15,6 @@ routes.post(
   validationMiddleware(doctorRoleSchema),
   applyDoctorRole,
 );
-routes.get('/roleHistroy');
+//routes.get('/roleHistroy');
 
 export default routes;

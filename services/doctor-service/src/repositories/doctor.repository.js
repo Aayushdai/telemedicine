@@ -1,7 +1,7 @@
 import DoctorProfile from '../models/DoctorProfile.js';
+import DoctorApplication from '../models/DoctorApplication.js';
 import { AppError } from '../utils/AppError.js';
 
-//apply the doctor role
 export const addDoctorRole = async (doctorRoleData) => {
   const checkProfile = await DoctorProfile.findOne({
     where: {
@@ -10,21 +10,23 @@ export const addDoctorRole = async (doctorRoleData) => {
   });
 
   if (checkProfile) {
-    if (checkProfile.kyc_status !== 'REJECTED') {
-      throw new AppError(6, 'Doctor profile already exists or is under review');
-    }
-
-    await checkProfile.update({
-      ...doctorRoleData,
-      kyc_status: 'PENDING',
-      rejection_reason: null,
-      approved_at: null,
-    });
-
-    return;
+    throw new AppError(6, 'Doctor role already exists');
   }
 
-  await DoctorProfile.create({
+  const latestApplication = await DoctorApplication.findOne({
+    where: {
+      user_id: doctorRoleData.user_id,
+    },
+    order: [['created_at', 'DESC']],
+  });
+
+  if (latestApplication) {
+    if (latestApplication.kyc_status === 'PENDING') {
+      throw new AppError(6, 'Doctor application is already under review');
+    }
+  }
+
+  await DoctorApplication.create({
     ...doctorRoleData,
     kyc_status: 'PENDING',
   });

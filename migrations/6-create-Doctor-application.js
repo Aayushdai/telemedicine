@@ -8,11 +8,11 @@ export default {
         allowNull: false,
       },
 
-      doctor_profile_id: {
+      user_id: {
         type: Sequelize.INTEGER,
         allowNull: false,
         references: {
-          model: 'doctor_profiles',
+          model: 'users',
           key: 'id',
         },
         onUpdate: 'CASCADE',
@@ -93,18 +93,6 @@ export default {
         allowNull: false,
         defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
       },
-    });
-
-    await queryInterface.addIndex('doctor_applications', ['doctor_profile_id'], {
-      name: 'idx_doctor_applications_profile_id',
-    });
-
-    await queryInterface.addIndex('doctor_applications', ['specialization_id'], {
-      name: 'idx_doctor_applications_specialization_id',
-    });
-
-    await queryInterface.addIndex('doctor_applications', ['kyc_status'], {
-      name: 'idx_doctor_applications_kyc_status',
     });
   },
 

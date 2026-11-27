@@ -10,11 +10,11 @@ const DoctorApplication = sequelize.define(
       autoIncrement: true,
     },
 
-    doctor_profile_id: {
+    user_id: {
       type: DataTypes.INTEGER,
       allowNull: false,
       references: {
-        model: 'doctor_profiles',
+        model: 'users',
         key: 'id',
       },
       onUpdate: 'CASCADE',
