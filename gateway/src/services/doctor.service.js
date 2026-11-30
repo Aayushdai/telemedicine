@@ -21,3 +21,17 @@ export const getAppliedRoleHistory = (userId, offset, limit) => {
     });
   });
 };
+
+export const cancelApplicationRequest = (applicaitionId, user_id) => {
+  return new Promise((resolve, reject) => {
+    doctorClient.cancelApplicationRequest(
+      { user_id, applicationId: applicaitionId },
+      (error, response) => {
+        if (error) {
+          return reject(error);
+        }
+        resolve(response);
+      },
+    );
+  });
+};

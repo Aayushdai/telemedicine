@@ -63,7 +63,7 @@ const DoctorApplication = sequelize.define(
     },
 
     kyc_status: {
-      type: DataTypes.ENUM('PENDING', 'APPROVED', 'REJECTED'),
+      type: DataTypes.ENUM('PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'),
       allowNull: false,
       defaultValue: 'PENDING',
     },

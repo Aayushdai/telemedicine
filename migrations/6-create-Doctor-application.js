@@ -61,7 +61,7 @@ export default {
       },
 
       kyc_status: {
-        type: Sequelize.ENUM('PENDING', 'APPROVED', 'REJECTED'),
+        type: Sequelize.ENUM('PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'),
         allowNull: false,
         defaultValue: 'PENDING',
       },

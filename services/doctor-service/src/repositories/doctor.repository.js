@@ -63,3 +63,36 @@ export const getDoctorRoleApplications = async (reqData) => {
     order: [['created_at', 'DESC']],
   });
 };
+
+export const cancelRoleApplication = async (data) => {
+  const application = await DoctorApplication.findOne({
+    where: {
+      id: data.applicationId,
+      user_id: data.user_id,
+    },
+  });
+  if (!application) {
+    throw new AppError(5, 'Role application request not found');
+  }
+  if (
+    application.kyc_status === 'CANCELLED' ||
+    application.kyc_status === 'APPROVED' ||
+    application.kyc_status === 'REJECTED'
+  ) {
+    throw new AppError(3, 'Application already updated');
+  }
+
+  await DoctorApplication.update(
+    {
+      kyc_status: 'CANCELLED',
+    },
+    {
+      where: {
+        id: data.applicationId,
+        user_id: data.user_id,
+        kyc_status: 'PENDING',
+      },
+    },
+  );
+  return;
+};
