@@ -54,26 +54,6 @@ const DoctorProfile = sequelize.define(
       type: DataTypes.TEXT,
       allowNull: true,
     },
-    consultation_fee: {
-      type: DataTypes.DECIMAL(10, 2),
-      allowNull: true,
-      validate: {
-        min: 0,
-      },
-    },
-    kyc_status: {
-      type: DataTypes.ENUM('PENDING', 'APPROVED', 'REJECTED'),
-      allowNull: false,
-      defaultValue: 'PENDING',
-    },
-    approved_at: {
-      type: DataTypes.DATE,
-      allowNull: true,
-    },
-    rejection_reason: {
-      type: DataTypes.TEXT,
-      allowNull: true,
-    },
   },
   {
     tableName: 'doctor_profiles',

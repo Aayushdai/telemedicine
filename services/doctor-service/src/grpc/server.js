@@ -3,7 +3,10 @@ import protoLoader from '@grpc/proto-loader';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
-import { applyDoctorRoleHandler } from './handlers/doctor.handler.js';
+import {
+  applyDoctorRoleHandler,
+  getDoctorRoleApplicationsHandler,
+} from './handlers/doctor.handler.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -27,6 +30,7 @@ const grpcServer = new grpc.Server();
 
 grpcServer.addService(doctorProto.DoctorService.service, {
   createDoctorProfile: applyDoctorRoleHandler,
+  getDoctorRoleApplicationHistory: getDoctorRoleApplicationsHandler,
 });
 
 // Start gRPC server
