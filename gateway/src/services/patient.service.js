@@ -1,8 +1,8 @@
-import doctorClient from '../grpc/clients/patient.client.js';
+import patientClient from '../grpc/clients/patient.client.js';
 
 export const CreatePatientProfile = (patientData) => {
   return new Promise((resolve, reject) => {
-    doctorClient.createPatientProfile(patientData, (error, response) => {
+    patientClient.createPatientProfile(patientData, (error, response) => {
       if (error) return reject(error);
       resolve(response);
     });
@@ -11,7 +11,7 @@ export const CreatePatientProfile = (patientData) => {
 
 export const GetPatientProfile = (patientId) => {
   return new Promise((resolve, reject) => {
-    doctorClient.getPatientProfile({ id: patientId }, (error, response) => {
+    patientClient.getPatientProfile({ id: patientId }, (error, response) => {
       if (error) return reject(error);
       resolve(response);
     });
@@ -20,7 +20,7 @@ export const GetPatientProfile = (patientId) => {
 
 export const updatePatientProfile = (patientId, updateData) => {
   return new Promise((resolve, reject) => {
-    doctorClient.editPatientProfile({ id: patientId, ...updateData }, (error, response) => {
+    patientClient.editPatientProfile({ id: patientId, ...updateData }, (error, response) => {
       if (error) return reject(error);
       resolve(response);
     });
@@ -29,7 +29,7 @@ export const updatePatientProfile = (patientId, updateData) => {
 
 export const DeletePatientProfile = (patientId) => {
   return new Promise((resolve, reject) => {
-    doctorClient.deletePatientProfile({ id: patientId }, (error, response) => {
+    patientClient.deletePatientProfile({ id: patientId }, (error, response) => {
       if (error) return reject(error);
       resolve(response);
     });
@@ -38,7 +38,25 @@ export const DeletePatientProfile = (patientId) => {
 
 export const GetAllPatients = () => {
   return new Promise((resolve, reject) => {
-    doctorClient.getAllPatientProfile({}, (error, response) => {
+    patientClient.getAllPatientProfile({}, (error, response) => {
+      if (error) return reject(error);
+      resolve(response);
+    });
+  });
+};
+
+export const createAppointmentService = (appointmentData) => {
+  return new Promise((resolve, reject) => {
+    patientClient.createAppointment(appointmentData, (error, response) => {
+      if (error) return reject(error);
+      resolve(response);
+    });
+  });
+};
+
+export const getMyAppointments = (patientId) => {
+  return new Promise((resolve, reject) => {
+    patientClient.getMyAppointments({ patientId }, (error, response) => {
       if (error) return reject(error);
       resolve(response);
     });
