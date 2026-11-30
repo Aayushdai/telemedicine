@@ -20,3 +20,8 @@ export const doctorRoleSchema = z.object({
     .max(255, 'Graduated from cannot exceed 255 characters'),
   bio: z.string().trim().min(1, 'Bio cannot be empty').nullable().optional(),
 });
+
+export const doctorApplicationHistorySchema = z.object({
+  offset: z.coerce.number().int().min(0).default(0),
+  limit: z.coerce.number().int().min(1).max(100).default(10),
+});

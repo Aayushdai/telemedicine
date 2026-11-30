@@ -5,8 +5,10 @@ package Doctor;
 
 service DoctorService {
     rpc createDoctorProfile (CreateDoctorRequest) returns (DoctorResponse);
+    rpc getDoctorRoleApplicationHistory (roleApplicationRequest) returns (roleApplicationResponse);
 }
 
+// createDoctorProfile
 // Request Data
 message CreateDoctorRequest {
     int32 user_id = 1;
@@ -23,4 +25,17 @@ message CreateDoctorRequest {
 message DoctorResponse {
     string status = 1;
     string message = 2;
+}
+
+// getDoctorRoleApplicationHistory
+message roleApplicationRequest {
+    int32 userId = 1;
+    int32 offset =2;
+    int32 limit =3;
+}
+
+message roleApplicationResponse {
+    string status =1;
+    string message =2;
+    string data = 3;
 }
