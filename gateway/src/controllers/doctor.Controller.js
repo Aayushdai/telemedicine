@@ -1,7 +1,12 @@
-import { applyForDoctorRole, getAppliedRoleHistory } from '../services/doctor.service.js';
+import {
+  applyForDoctorRole,
+  getAppliedRoleHistory,
+  cancelApplicationRequest,
+} from '../services/doctor.service.js';
 import { sucessResponse } from '../utils/apiResponse.js';
 import { getGrpcStatusInfo } from '../utils/statusLookup.js';
 import { AppError } from '../utils/AppError.js';
+import { response } from 'express';
 
 export const applyDoctorRole = async (req, res, next) => {
   try {
@@ -30,6 +35,27 @@ export const getDoctorApplicationHistory = async (req, res, next) => {
     const { offset, limit } = req.query;
     const response = await getAppliedRoleHistory(req.user.userId, offset, limit);
     return sucessResponse(res, response.status, response.message, JSON.parse(response.data));
+  } catch (error) {
+    if (error instanceof AppError) {
+      return next(error);
+    }
+
+    if (typeof error.code === 'number') {
+      const httpInfo = getGrpcStatusInfo(error.code);
+      return next(new AppError(httpInfo.httpCode, error.details));
+    }
+
+    return next(error);
+  }
+};
+
+export const doctorApplicationCancel = async (req, res, next) => {
+  try {
+    const application_id = req.params.applicationId;
+
+    const response = await cancelApplicationRequest(application_id, req.user.userId);
+
+    return sucessResponse(res, response.status, response.message);
   } catch (error) {
     if (error instanceof AppError) {
       return next(error);

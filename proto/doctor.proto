@@ -6,6 +6,7 @@ package Doctor;
 service DoctorService {
     rpc createDoctorProfile (CreateDoctorRequest) returns (DoctorResponse);
     rpc getDoctorRoleApplicationHistory (roleApplicationRequest) returns (roleApplicationResponse);
+    rpc cancelApplicationRequest (cancelREquest) returns (cancelResponse);
 }
 
 // createDoctorProfile
@@ -38,4 +39,14 @@ message roleApplicationResponse {
     string status =1;
     string message =2;
     string data = 3;
+}
+
+//cancelApplicationRequest
+message cancelREquest {
+    int32 user_id =1;
+    int32 applicationId = 2;
+}
+message cancelResponse {
+    string status =1;
+    string message =2;
 }

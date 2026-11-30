@@ -1,10 +1,18 @@
 import express from 'express';
-import { applyDoctorRole, getDoctorApplicationHistory } from '../controllers/doctor.Controller.js';
+import {
+  applyDoctorRole,
+  getDoctorApplicationHistory,
+  doctorApplicationCancel,
+} from '../controllers/doctor.Controller.js';
 import { authenticateUser } from '../middlewares/auth.middleware.js';
 import { authorizeRoles } from '../middlewares/authorize.middleware.js';
 import validationMiddleware from '../middlewares/validation.middleware.js';
 
-import { doctorRoleSchema, doctorApplicationHistorySchema } from '../schema/doctor.schema.js';
+import {
+  doctorRoleSchema,
+  doctorApplicationHistorySchema,
+  doctorApplicationCancelSchema,
+} from '../schema/doctor.schema.js';
 
 const routes = express.Router();
 
@@ -20,6 +28,13 @@ routes.get(
   authenticateUser,
   validationMiddleware(doctorApplicationHistorySchema, 'query'),
   getDoctorApplicationHistory,
+);
+routes.patch(
+  '/application/:applicationId/cancel',
+  authenticateUser,
+  authorizeRoles('PATIENT'),
+  validationMiddleware(doctorApplicationCancelSchema, 'params'),
+  doctorApplicationCancel,
 );
 
 export default routes;

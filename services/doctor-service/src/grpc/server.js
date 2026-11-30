@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url';
 import {
   applyDoctorRoleHandler,
   getDoctorRoleApplicationsHandler,
+  cancelApplicationHandler,
 } from './handlers/doctor.handler.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -31,6 +32,7 @@ const grpcServer = new grpc.Server();
 grpcServer.addService(doctorProto.DoctorService.service, {
   createDoctorProfile: applyDoctorRoleHandler,
   getDoctorRoleApplicationHistory: getDoctorRoleApplicationsHandler,
+  cancelApplicationRequest: cancelApplicationHandler,
 });
 
 // Start gRPC server
