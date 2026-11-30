@@ -4,6 +4,8 @@ import {
   GetPatientProfile,
   updatePatientProfile,
   DeletePatientProfile,
+  createAppointmentService,
+  getMyAppointments,
 } from '../services/patient.service.js';
 
 export const createProfile = async (req, res) => {
@@ -92,6 +94,42 @@ export const getAllPatientProfiles = async (_req, res) => {
     return res.status(502).json({
       status: 'error',
       message: 'Unable to retrieve patient profiles',
+      details: error.details || error.message,
+    });
+  }
+};
+
+export const createAppointment = async (req, res) => {
+  try {
+    const appointmentData = req.body;
+    const response = await createAppointmentService(appointmentData);
+    return res.status(201).json({
+      status: 'success',
+      message: 'Appointment created successfully',
+      data: response,
+    });
+  } catch (error) {
+    return res.status(502).json({
+      status: 'error',
+      message: 'Unable to create appointment',
+      details: error.details || error.message,
+    });
+  }
+};
+
+export const getAppointment = async (req, res) => {
+  try {
+    const patientId = req.user.userId;
+    const response = await getMyAppointments(patientId);
+    return res.status(200).json({
+      status: 'success',
+      message: 'Appointments retrieved successfully',
+      data: response,
+    });
+  } catch (error) {
+    return res.status(502).json({
+      status: 'error',
+      message: 'Unable to retrieve appointments',
       details: error.details || error.message,
     });
   }
