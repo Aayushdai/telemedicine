@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const doctorRoleSchema = z.object({
+  user_id: z.number().int().positive().optional(),
   specialization_id: z.number().int('Id must be integer').positive('Id must be positive'),
   license_number: z
     .string()
@@ -18,4 +19,13 @@ export const doctorRoleSchema = z.object({
     .min(1, 'Graduated from cannot be empty')
     .max(255, 'Graduated from cannot exceed 255 characters'),
   bio: z.string().trim().min(1, 'Bio cannot be empty').nullable().optional(),
+});
+
+export const doctorApplicationHistorySchema = z.object({
+  offset: z.coerce.number().int().min(0).default(0),
+  limit: z.coerce.number().int().min(1).max(100).default(10),
+});
+
+export const doctorApplicationCancelSchema = z.object({
+  applicationId: z.coerce.number().int().positive(),
 });

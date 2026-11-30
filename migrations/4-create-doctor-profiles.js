@@ -58,27 +58,6 @@ export async function up(queryInterface, Sequelize) {
       allowNull: true,
     },
 
-    consultation_fee: {
-      type: Sequelize.DECIMAL(10, 2),
-      allowNull: true,
-    },
-
-    kyc_status: {
-      type: Sequelize.ENUM('PENDING', 'APPROVED', 'REJECTED'),
-      allowNull: false,
-      defaultValue: 'PENDING',
-    },
-
-    approved_at: {
-      type: Sequelize.DATE,
-      allowNull: true,
-    },
-
-    rejection_reason: {
-      type: Sequelize.TEXT,
-      allowNull: true,
-    },
-
     created_at: {
       type: Sequelize.DATE,
       allowNull: false,

@@ -1,10 +1,19 @@
 import express from 'express';
-import { applyDoctorRole } from '../controllers/doctor.Controller.js';
+import {
+  applyDoctorRole,
+  getDoctorApplicationHistory,
+  doctorApplicationCancel,
+  checkKycStatus,
+} from '../controllers/doctor.Controller.js';
 import { authenticateUser } from '../middlewares/auth.middleware.js';
 import { authorizeRoles } from '../middlewares/authorize.middleware.js';
 import validationMiddleware from '../middlewares/validation.middleware.js';
 
-import { doctorRoleSchema } from '../schema/doctor.schema.js';
+import {
+  doctorRoleSchema,
+  doctorApplicationHistorySchema,
+  doctorApplicationCancelSchema,
+} from '../schema/doctor.schema.js';
 
 const routes = express.Router();
 
@@ -12,8 +21,22 @@ routes.post(
   '/applyRole',
   authenticateUser,
   authorizeRoles('PATIENT'),
-  validationMiddleware(doctorRoleSchema),
+  validationMiddleware(doctorRoleSchema, 'body'),
   applyDoctorRole,
 );
+routes.get(
+  '/roleApplicationHistory',
+  authenticateUser,
+  validationMiddleware(doctorApplicationHistorySchema, 'query'),
+  getDoctorApplicationHistory,
+);
+routes.patch(
+  '/application/:applicationId/cancel',
+  authenticateUser,
+  authorizeRoles('PATIENT'),
+  validationMiddleware(doctorApplicationCancelSchema, 'params'),
+  doctorApplicationCancel,
+);
+routes.get('/kyc-status', authenticateUser, checkKycStatus);
 
 export default routes;
