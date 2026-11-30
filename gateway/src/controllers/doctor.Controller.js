@@ -6,7 +6,6 @@ import {
 import { sucessResponse } from '../utils/apiResponse.js';
 import { getGrpcStatusInfo } from '../utils/statusLookup.js';
 import { AppError } from '../utils/AppError.js';
-import { response } from 'express';
 
 export const applyDoctorRole = async (req, res, next) => {
   try {
@@ -66,6 +65,17 @@ export const doctorApplicationCancel = async (req, res, next) => {
       return next(new AppError(httpInfo.httpCode, error.details));
     }
 
+    return next(error);
+  }
+};
+
+export const checkKycStatus = (req, res, next) => {
+  try {
+    if (req.user.role === 'DOCTOR') {
+      return sucessResponse(res, 200, 'VERIFIED');
+    }
+    return sucessResponse(res, 200, 'NOT_VERIFIED');
+  } catch (error) {
     return next(error);
   }
 };

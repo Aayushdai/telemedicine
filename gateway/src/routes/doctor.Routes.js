@@ -3,6 +3,7 @@ import {
   applyDoctorRole,
   getDoctorApplicationHistory,
   doctorApplicationCancel,
+  checkKycStatus,
 } from '../controllers/doctor.Controller.js';
 import { authenticateUser } from '../middlewares/auth.middleware.js';
 import { authorizeRoles } from '../middlewares/authorize.middleware.js';
@@ -36,5 +37,6 @@ routes.patch(
   validationMiddleware(doctorApplicationCancelSchema, 'params'),
   doctorApplicationCancel,
 );
+routes.get('/kyc-status', authenticateUser, checkKycStatus);
 
 export default routes;
