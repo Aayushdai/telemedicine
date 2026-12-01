@@ -1,22 +1,13 @@
 import grpc from '@grpc/grpc-js';
-import protoLoader from '@grpc/proto-loader';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { updateApplicaionHandler } from './handlers/admin.handlers.js';
+import { loadProto } from '../../../../shared/grpc/proto-loader.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const protoPath = path.join(__dirname, '../../../../proto/admin.proto');
-
-const packageDefinition = protoLoader.loadSync(protoPath, {
-  keepCase: true,
-  longs: String,
-  enums: String,
-  defaults: true,
-  oneofs: true,
-});
-
-const adminProto = grpc.loadPackageDefinition(packageDefinition).Admin;
+const protoPath = path.join(__dirname, '../../../../shared/proto/admin.proto');
+const adminProto = loadProto(protoPath).Admin;
 const grpcServer = new grpc.Server();
 
 grpcServer.addService(adminProto.AdminService.service, {

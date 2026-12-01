@@ -2,7 +2,6 @@ const path = require('path');
 
 module.exports = {
     config: path.resolve('migrations/config/config.cjs'),
-    'models-path': path.resolve('services/user-service/src/models'),
     'migrations-path': path.resolve('migrations'),
     'seeders-path': path.resolve('seeders'),
 };

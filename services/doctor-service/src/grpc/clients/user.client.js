@@ -1,23 +1,13 @@
 import grpc from '@grpc/grpc-js';
-import protoLoader from '@grpc/proto-loader';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadProto } from '../../../../../shared/grpc/proto-loader.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PROTO_PATH = path.resolve(__dirname, '../../../../../proto/patient.proto');
-
-// Load Proto
-const packageDefinition = protoLoader.loadSync(PROTO_PATH, {
-  keepCase: true,
-  longs: String,
-  enums: String,
-  defaults: true,
-  oneofs: true,
-});
-
-const patientProto = grpc.loadPackageDefinition(packageDefinition).Patient;
+const PROTO_PATH = path.resolve(__dirname, '../../../../../shared/proto/patient.proto');
+const patientProto = loadProto(PROTO_PATH).Patient;
 
 // Create User Client
 const USER_GRPC_SERVICE_URL = process.env.GRPC_USER_SERVICE_URL;

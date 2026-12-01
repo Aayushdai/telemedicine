@@ -5,7 +5,7 @@ import {
   getDoctorProfile,
 } from '../repositories/doctor.repository.js';
 import { getUserProfile } from '../grpc/clients/user.client.js';
-import { AppError } from '../utils/AppError.js';
+import { AppError } from '../../../../shared/utils/AppError.js';
 
 export const applyDoctorRole = async (doctorData) => {
   await addDoctorRole(doctorData);

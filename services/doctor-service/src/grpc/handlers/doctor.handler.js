@@ -4,7 +4,7 @@ import {
   cancelApplication,
   getDoctorProfiles,
 } from '../../services/doctor.service.js';
-import { grpcErrorHandler } from '../../utils/grpcErrorHandler.js';
+import { grpcErrorHandler } from '../../../../../shared/utils/grpcErrorHandler.js';
 
 export const applyDoctorRoleHandler = async (call, callback) => {
   try {

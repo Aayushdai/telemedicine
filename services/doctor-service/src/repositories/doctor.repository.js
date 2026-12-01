@@ -1,7 +1,7 @@
 import DoctorProfile from '../models/DoctorProfile.js';
 import DoctorApplication from '../models/DoctorApplication.js';
 import Specialization from '../models/Specialization.js';
-import { AppError } from '../utils/AppError.js';
+import { AppError } from '../../../../shared/utils/AppError.js';
 
 export const addDoctorRole = async (doctorRoleData) => {
   const checkProfile = await DoctorProfile.findOne({
