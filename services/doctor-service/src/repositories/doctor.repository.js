@@ -96,3 +96,18 @@ export const cancelRoleApplication = async (data) => {
   );
   return;
 };
+
+export const getDoctorProfile = async (userId) => {
+  return await DoctorProfile.findOne({
+    where: {
+      user_id: userId,
+    },
+    attributes: ['qualification', 'experience_years', 'graduated_from', 'bio', 'created_at'],
+    include: [
+      {
+        model: Specialization,
+        attributes: ['name', 'description'],
+      },
+    ],
+  });
+};

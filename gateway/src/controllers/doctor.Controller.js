@@ -2,6 +2,7 @@ import {
   applyForDoctorRole,
   getAppliedRoleHistory,
   cancelApplicationRequest,
+  getDoctorProfile,
 } from '../services/doctor.service.js';
 import { sucessResponse } from '../utils/apiResponse.js';
 import { getGrpcStatusInfo } from '../utils/statusLookup.js';
@@ -76,6 +77,24 @@ export const checkKycStatus = (req, res, next) => {
     }
     return sucessResponse(res, 200, 'NOT_VERIFIED');
   } catch (error) {
+    return next(error);
+  }
+};
+
+export const doctorProfile = async (req, res, next) => {
+  try {
+    const response = await getDoctorProfile(req.user.userId);
+    return sucessResponse(res, response.status, response.message, response.data);
+  } catch (error) {
+    if (error instanceof AppError) {
+      return next(error);
+    }
+
+    if (typeof error.code === 'number') {
+      const httpInfo = getGrpcStatusInfo(error.code);
+      return next(new AppError(httpInfo.httpCode, error.details));
+    }
+
     return next(error);
   }
 };

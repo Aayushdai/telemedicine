@@ -7,6 +7,7 @@ service DoctorService {
     rpc createDoctorProfile (CreateDoctorRequest) returns (DoctorResponse);
     rpc getDoctorRoleApplicationHistory (roleApplicationRequest) returns (roleApplicationResponse);
     rpc cancelApplicationRequest (cancelREquest) returns (cancelResponse);
+    rpc getDoctorProfile (profileRequest) returns (profileResponse);
 }
 
 // createDoctorProfile
@@ -50,3 +51,41 @@ message cancelResponse {
     string status =1;
     string message =2;
 }
+
+//getDoctorProfile
+message profileRequest {
+    int32 userId =1;
+}
+
+message profileResponse {
+    string status =1;
+    string message =2;
+    profile data =3;
+}
+message profile {
+    int32 patient_profile_id = 1;
+    int32 user_id = 2;
+    string date_of_birth = 3;
+    string gender = 4;
+    string address = 5;
+
+    string first_name = 6;
+    string last_name = 7;
+    string email = 8;
+    string phone_number = 9;
+
+    string qualification = 10;
+    int32 experience_years = 11;
+    string graduated_from = 12;
+    string bio = 13;
+    string created_at = 14;
+
+    Specialization specialization = 15;
+}
+
+message Specialization {
+    string name = 1;
+    string description = 2;
+}
+
+
