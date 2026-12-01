@@ -1,4 +1,4 @@
-import UserRepository from '../repository/user.repo.js';
+import UserRepository from '../repository/User.repo.js';
 
 export const getAllUsers = async () => {
   const users = await UserRepository.findAll();

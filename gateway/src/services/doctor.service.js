@@ -35,3 +35,14 @@ export const cancelApplicationRequest = (applicaitionId, user_id) => {
     );
   });
 };
+
+export const getDoctorProfile = (userId) => {
+  return new Promise((resolve, reject) => {
+    doctorClient.getDoctorProfile({ userId }, (error, response) => {
+      if (error) {
+        return reject(error);
+      }
+      resolve(response);
+    });
+  });
+};

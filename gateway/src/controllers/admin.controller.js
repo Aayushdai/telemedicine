@@ -1,4 +1,9 @@
-import { getAllUsersProfile, updateUser, updateStatus } from '../services/admin.service.js';
+import {
+  getAllUsersProfile,
+  updateUser,
+  updateStatus,
+  updateDoctorApplication,
+} from '../services/admin.service.js';
 
 export const getAllUsers = async (req, res, next) => {
   try {
@@ -35,6 +40,17 @@ export const updateUserStatus = async (req, res, next) => {
       message: 'User status updated successfully',
       user: updatedUser,
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updatedDoctorApplication = async (req, res, next) => {
+  try {
+    const userId = req.user.uerId;
+    const { applicationId, action } = req.params;
+    const response = await updateDoctorApplication(userId, applicationId, action);
+    res.status(204);
   } catch (error) {
     next(error);
   }

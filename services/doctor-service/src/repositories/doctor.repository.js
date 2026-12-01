@@ -1,7 +1,7 @@
 import DoctorProfile from '../models/DoctorProfile.js';
 import DoctorApplication from '../models/DoctorApplication.js';
 import Specialization from '../models/Specialization.js';
-import { AppError } from '../utils/AppError.js';
+import { AppError } from '../../../../shared/utils/AppError.js';
 
 export const addDoctorRole = async (doctorRoleData) => {
   const checkProfile = await DoctorProfile.findOne({
@@ -95,4 +95,19 @@ export const cancelRoleApplication = async (data) => {
     },
   );
   return;
+};
+
+export const getDoctorProfile = async (userId) => {
+  return await DoctorProfile.findOne({
+    where: {
+      user_id: userId,
+    },
+    attributes: ['qualification', 'experience_years', 'graduated_from', 'bio', 'created_at'],
+    include: [
+      {
+        model: Specialization,
+        attributes: ['name', 'description'],
+      },
+    ],
+  });
 };

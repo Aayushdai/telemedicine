@@ -1,26 +1,15 @@
 import grpc from '@grpc/grpc-js';
-import protoLoader from '@grpc/proto-loader';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { loadProto } from '../../../../shared/grpc/proto-loader.js';
 
 import { registerUserHandler, loginUserHandler } from './handlers/auth.handler.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Load proto file
-const protoPath = path.join(__dirname, '../../../../proto/auth.proto');
-
-const packageDefinition = protoLoader.loadSync(protoPath, {
-  keepCase: true,
-  longs: String,
-  enums: String,
-  defaults: true,
-  oneofs: true,
-});
-
-// Load Auth package
-const authProto = grpc.loadPackageDefinition(packageDefinition).Auth;
+const protoPath = path.join(__dirname, '../../../../shared/proto/auth.proto');
+const authProto = loadProto(protoPath).Auth;
 
 // Create gRPC server
 const grpcServer = new grpc.Server();
