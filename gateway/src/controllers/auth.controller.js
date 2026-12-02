@@ -1,17 +1,23 @@
 import { registerAccount, loginUser } from '../services/auth.service.js';
+import { sucessResponse } from '../utils/apiResponse.js';
+import { getGrpcStatusInfo } from '../utils/statusLookup.js';
+import { AppError } from '../utils/AppError.js';
 
 export const register = async (req, res, next) => {
   try {
-    //const { first_name, last_name, email, phone_number, password } = req.body;
-
-    const user = await registerAccount(req.body);
-    //const user = await registerUser({ first_name, last_name, email, phone_number, password });
-    res.status(201).json({
-      message: 'User registered successfully',
-      user,
-    });
+    const response = await registerAccount(req.body);
+    return sucessResponse(res, response.status, response.message);
   } catch (error) {
-    next(error);
+    if (error instanceof AppError) {
+      return next(error);
+    }
+
+    if (typeof error.code === 'number') {
+      const httpInfo = getGrpcStatusInfo(error.code);
+      return next(new AppError(httpInfo.httpCode, error.details));
+    }
+
+    return next(error);
   }
 };
 
@@ -19,9 +25,9 @@ export const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
 
-    const user = await loginUser(email, password);
-
-    res.cookie('refreshToken', user.refreshToken, {
+    const response = await loginUser(email, password);
+    const { refreshToken, ...responseData } = response;
+    res.cookie('refreshToken', refreshToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
@@ -29,14 +35,18 @@ export const login = async (req, res, next) => {
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
-    res.status(200).json({
-      message: 'User logged in successfully',
-      accessToken: user.accessToken,
-      refreshToken: user.refreshToken,
-      user: user.user,
-    });
+    return sucessResponse(res, 200, 'User logged in successfully', responseData);
   } catch (error) {
-    next(error);
+    if (error instanceof AppError) {
+      return next(error);
+    }
+
+    if (typeof error.code === 'number') {
+      const httpInfo = getGrpcStatusInfo(error.code);
+      return next(new AppError(httpInfo.httpCode, error.details));
+    }
+
+    return next(error);
   }
 };
 

@@ -3,40 +3,42 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import refreshTokenRepository from '../repositories/Refresh_token.repo.js';
-//import sequelize from '../../../../shared/config/database.js';
+import { AppError } from '../../../../shared/utils/AppError.js';
 
 export const registerUser = async (userData) => {
   const { first_name, last_name, email, phone_number, password } = userData;
 
   const existingUser = await UserRepository.findByEmail(email);
   if (existingUser) {
-    throw new Error('User with this email already exists');
+    throw new AppError(6, 'An account with this email already exists');
   }
   const hashedPassword = await bcrypt.hash(password, 12);
 
-  const user = await UserRepository.create({
+  await UserRepository.create({
     first_name,
     last_name,
     email,
-    phone_number,
+    phone_number: phone_number || null,
     password: hashedPassword,
     role: 'PATIENT',
   });
-  //object destructuring to remove password from the user object before returning it
-  const { password: _, ...userWithoutPassword } = user.toJSON();
-
-  return userWithoutPassword;
 };
 
 export const loginUser = async (email, password) => {
   const user = await UserRepository.findByEmail(email);
 
-  if (!user) throw new Error('Invalid email or password');
+  if (!user) throw new AppError(16, 'Invalid email or password');
 
   const isPasswordValid = await bcrypt.compare(password, user.password);
-  if (!isPasswordValid) throw new Error('Invalid email or password');
+  if (!isPasswordValid) throw new AppError(16, 'Invalid email or password');
 
-  if (user.account_status === 'SUSPENDED') throw new Error('User account is suspended');
+  if (user.account_status !== 'ACTIVE') {
+    const message =
+      user.account_status === 'SUSPENDED'
+        ? 'This account is suspended'
+        : 'This account is inactive';
+    throw new AppError(7, message);
+  }
 
   const accessToken = jwt.sign({ userId: user.id, role: user.role }, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_EXPIRES_IN,
