@@ -8,6 +8,7 @@ service DoctorService {
     rpc getDoctorRoleApplicationHistory (roleApplicationRequest) returns (roleApplicationResponse);
     rpc cancelApplicationRequest (cancelREquest) returns (cancelResponse);
     rpc getDoctorProfile (profileRequest) returns (profileResponse);
+    rpc reviewDoctorApplication (applicationRequest) returns (applicationResponse);
 }
 
 // createDoctorProfile
@@ -86,6 +87,19 @@ message profile {
 message Specialization {
     string name = 1;
     string description = 2;
+}
+
+//reviewDoctorApplication
+message applicationRequest {
+    int32 user_id =1;
+    int32 applicationId =2;
+    string kyc_status =3;
+    string rejection_reason =4;
+}
+
+message applicationResponse {
+    int32 status =1;
+    string message =2;
 }
 
 
