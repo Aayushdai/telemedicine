@@ -1,6 +1,6 @@
 import DoctorProfile from '../models/DoctorProfile.js';
 import DoctorApplication from '../models/DoctorApplication.js';
-import sequelize from '../config/database.js';
+import sequelize from '../../../../shared/config/database.js';
 import { AppError } from '../../../../shared/utils/AppError.js';
 
 export const updateDoctorRoleApplication = async (data) => {

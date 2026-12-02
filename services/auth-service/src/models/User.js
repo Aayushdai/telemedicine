@@ -1,5 +1,5 @@
 import { DataTypes } from 'sequelize';
-import sequelize from '../../../admin-service/src/config/database.js';
+import sequelize from '../../../../shared/config/database.js';
 
 const User = sequelize.define(
   'User',

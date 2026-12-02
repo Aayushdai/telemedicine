@@ -1,6 +1,6 @@
-import 'dotenv/config';
+import './config/env.js';
 import { startAdminGrpcServer } from './grpc/server.js';
-import sequelize from './config/database.js';
+import sequelize from '../../../shared/config/database.js';
 
 const startServer = async () => {
   try {

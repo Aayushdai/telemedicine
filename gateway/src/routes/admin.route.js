@@ -10,7 +10,7 @@ import {
 import { authenticateUser } from '../middlewares/auth.middleware.js';
 import { authorizeRoles } from '../middlewares/authorize.middleware.js';
 import { doctorApplicationIdSchema, doctorApplicationBodySchema } from '../schema/admin.schema.js';
-import validationMiddleware from '../middlewares/validation.middleware.js';
+import validationMiddleware from '../validations/validation.middleware.js';
 
 const router = express.Router();
 

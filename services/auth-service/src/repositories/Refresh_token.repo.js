@@ -13,6 +13,16 @@ class RefreshTokenrepository {
     });
   }
 
+  async findByUserId(userId, options = {}) {
+    return await RefreshToken.findOne({
+      where: {
+        user_id: userId,
+      },
+      order: [['created_at', 'DESC']],
+      ...options,
+    });
+  }
+
   async findById(tokenId) {
     return await RefreshToken.findByPk(tokenId);
   }
@@ -33,11 +43,12 @@ class RefreshTokenrepository {
     return updatedRowsCount > 0;
   }
 
-  async deleteById(tokenId) {
+  async deleteById(tokenId, options = {}) {
     const deletedRowsCount = await RefreshToken.destroy({
       where: {
         id: tokenId,
       },
+      ...options,
     });
     return deletedRowsCount > 0;
   }
