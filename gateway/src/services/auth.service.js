@@ -28,3 +28,25 @@ export const loginUser = (email, password) => {
     });
   });
 };
+
+export const refreshAccessToken = (refreshToken) => {
+  return new Promise((resolve, reject) => {
+    authClient.refreshAccessToken({ refreshToken }, (error, response) => {
+      if (error) {
+        return reject(error);
+      }
+      resolve(response);
+    });
+  });
+};
+
+export const logoutUser = (userId) => {
+  return new Promise((resolve, reject) => {
+    authClient.logoutUser({ userId }, (error, response) => {
+      if (error) {
+        return reject(error);
+      }
+      resolve(response);
+    });
+  });
+};

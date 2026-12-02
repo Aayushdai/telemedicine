@@ -2,7 +2,15 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
 
-import { clients, loadApp, grpcReply, grpcFail, grpcError, requestOf } from './helpers/setup.js';
+import {
+  clients,
+  loadApp,
+  grpcReply,
+  grpcFail,
+  grpcError,
+  requestOf,
+  bearer,
+} from './helpers/setup.js';
 
 const app = await loadApp();
 
@@ -111,8 +119,109 @@ describe('POST /api/v1/auth/login', () => {
     assert.equal(res.body.sucess, true);
     assert.equal(res.body.message, 'User logged in successfully');
     assert.equal(res.body.data.accessToken, 'access-token');
-    assert.equal(res.body.data.refreshToken, 'refresh-token');
     assert.deepEqual(res.body.data.user, loginResponse.user);
+    assert.equal('refreshToken' in res.body.data, false);
+  });
+
+  describe('POST /api/v1/auth/refresh-token', () => {
+    it('returns a new access token without changing the refresh cookie', async () => {
+      clients.auth.refreshAccessToken = grpcReply({
+        accessToken: 'new-access-token',
+      });
+
+      const res = await request(app)
+        .post('/api/v1/auth/refresh-token')
+        .set('Cookie', 'refreshToken=old-refresh-token');
+
+      assert.equal(res.status, 200);
+      assert.equal(res.body.sucess, true);
+      assert.equal(res.body.data.accessToken, 'new-access-token');
+      assert.equal('refreshToken' in res.body.data, false);
+      assert.deepEqual(requestOf(clients.auth.refreshAccessToken), {
+        refreshToken: 'old-refresh-token',
+      });
+      assert.equal(res.headers['set-cookie'], undefined);
+    });
+
+    it('rejects a missing refresh cookie before calling auth-service', async () => {
+      clients.auth.refreshAccessToken = grpcReply({});
+
+      const res = await request(app).post('/api/v1/auth/refresh-token');
+
+      assert.equal(res.status, 401);
+      assert.equal(res.body.reason, 'Refresh token missing');
+      assert.equal(clients.auth.refreshAccessToken.mock.callCount(), 0);
+    });
+
+    it('maps invalid refresh tokens to unauthorized', async () => {
+      clients.auth.refreshAccessToken = grpcFail(grpcError(16, 'Invalid token'));
+
+      const res = await request(app)
+        .post('/api/v1/auth/refresh-token')
+        .set('Cookie', 'refreshToken=invalid-token');
+
+      assert.equal(res.status, 401);
+      assert.equal(res.body.reason, 'Invalid token');
+    });
+
+    it('reports an expired refresh token as an expired session', async () => {
+      clients.auth.refreshAccessToken = grpcFail(grpcError(16, 'Session expired'));
+
+      const res = await request(app)
+        .post('/api/v1/auth/refresh-token')
+        .set('Cookie', 'refreshToken=expired-token');
+
+      assert.equal(res.status, 401);
+      assert.equal(res.body.reason, 'Session expired');
+      const cookie = res.headers['set-cookie']?.find((value) => value.startsWith('refreshToken='));
+      assert.ok(cookie);
+      assert.match(cookie, /Expires=Thu, 01 Jan 1970/i);
+    });
+  });
+
+  describe('POST /api/v1/auth/logout', () => {
+    const postLogout = () =>
+      request(app)
+        .post('/api/v1/auth/logout')
+        .set('Authorization', bearer({ userId: 7, role: 'PATIENT' }));
+
+    it('requires an authenticated access token', async () => {
+      clients.auth.logoutUser = grpcReply({ status: 200, message: 'User logged out successfully' });
+
+      const res = await request(app).post('/api/v1/auth/logout');
+
+      assert.equal(res.status, 401);
+      assert.equal(clients.auth.logoutUser.mock.callCount(), 0);
+    });
+
+    it('deletes a refresh token for the authenticated user without needing the cookie', async () => {
+      clients.auth.logoutUser = grpcReply({
+        status: 200,
+        message: 'User logged out successfully',
+      });
+
+      const res = await postLogout();
+
+      assert.equal(res.status, 200);
+      assert.equal(res.body.sucess, true);
+      assert.equal(res.body.message, 'User logged out successfully');
+      assert.equal('data' in res.body, false);
+      assert.deepEqual(requestOf(clients.auth.logoutUser), {
+        userId: 7,
+      });
+      const cookie = res.headers['set-cookie']?.find((value) => value.startsWith('refreshToken='));
+      assert.ok(cookie);
+      assert.match(cookie, /Expires=Thu, 01 Jan 1970/i);
+    });
+
+    it('returns not found when the authenticated user has no refresh token', async () => {
+      clients.auth.logoutUser = grpcFail(grpcError(5, 'Refresh token not found for user'));
+
+      const res = await postLogout();
+
+      assert.equal(res.status, 404);
+      assert.equal(res.body.reason, 'Refresh token not found for user');
+    });
   });
 
   it('sends only email and password to auth-service', async () => {

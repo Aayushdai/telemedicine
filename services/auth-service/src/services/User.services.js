@@ -1,9 +1,16 @@
 import UserRepository from '../repositories/User.repo.js';
 import bcrypt from 'bcrypt';
-import jwt from 'jsonwebtoken';
-import crypto from 'crypto';
+import crypto from 'node:crypto';
 import refreshTokenRepository from '../repositories/Refresh_token.repo.js';
 import { AppError } from '../../../../shared/utils/AppError.js';
+import sequelize from '../../../../shared/config/database.js';
+import generateToken from '../utils/token.js';
+import {
+  assertActiveRefreshToken,
+  getRefreshTokenExpiresAt,
+  hashRefreshToken,
+  verifyRefreshToken,
+} from '../utils/refreshToken.js';
 
 export const registerUser = async (userData) => {
   const { first_name, last_name, email, phone_number, password } = userData;
@@ -40,21 +47,21 @@ export const loginUser = async (email, password) => {
     throw new AppError(7, message);
   }
 
-  const accessToken = jwt.sign({ userId: user.id, role: user.role }, process.env.JWT_SECRET, {
+  const tokenData = { userId: user.id, role: user.role };
+  const accessToken = generateToken(tokenData, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_EXPIRES_IN,
   });
 
-  const refreshToken = jwt.sign(
-    { userId: user.id, role: user.role },
-    process.env.REFRESH_TOKEN_SECRET,
-    { expiresIn: process.env.REFRESH_TOKEN_EXPIRES_IN },
-  );
-  const hashedRefreshToken = crypto.createHash('sha256').update(refreshToken).digest('hex');
+  const refreshToken = generateToken(tokenData, process.env.REFRESH_TOKEN_SECRET, {
+    expiresIn: process.env.REFRESH_TOKEN_EXPIRES_IN,
+    jwtid: crypto.randomUUID(),
+  });
+  const hashedRefreshToken = hashRefreshToken(refreshToken);
 
   await refreshTokenRepository.create({
     user_id: user.id,
     token_hash: hashedRefreshToken,
-    expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days from now
+    expires_at: getRefreshTokenExpiresAt(refreshToken),
   });
 
   return {
@@ -69,6 +76,69 @@ export const loginUser = async (email, password) => {
       role: user.role,
     },
   };
+};
+
+export const refreshAccessToken = async (refreshToken) => {
+  const decoded = verifyRefreshToken(refreshToken, { ignoreExpiration: true });
+  const tokenHash = hashRefreshToken(refreshToken);
+
+  const accessToken = await sequelize.transaction(async (transaction) => {
+    const storedToken = await refreshTokenRepository.findByTokenHash(tokenHash, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    const matchesStoredToken =
+      storedToken &&
+      storedToken.token_hash === tokenHash &&
+      Number(storedToken.user_id) === decoded.userId;
+    const storedExpiresAt = new Date(storedToken?.expires_at).getTime();
+    const now = Date.now();
+
+    if (decoded.exp * 1000 <= now || storedExpiresAt <= now) {
+      if (matchesStoredToken) {
+        const deleted = await refreshTokenRepository.deleteById(storedToken.id, { transaction });
+        if (!deleted) {
+          throw new AppError(16, 'Invalid token');
+        }
+      }
+      return null;
+    }
+
+    assertActiveRefreshToken(storedToken, tokenHash, decoded.userId, now);
+
+    const tokenData = { userId: decoded.userId, role: decoded.role };
+    return generateToken(tokenData, process.env.JWT_SECRET, {
+      expiresIn: process.env.JWT_EXPIRES_IN,
+    });
+  });
+
+  if (!accessToken) {
+    throw new AppError(16, 'Session expired');
+  }
+
+  return { accessToken };
+};
+
+export const logoutUser = async (userId) => {
+  const parsedUserId = Number(userId);
+  if (!Number.isInteger(parsedUserId) || parsedUserId < 1) {
+    throw new AppError(3, 'Invalid user ID');
+  }
+
+  return sequelize.transaction(async (transaction) => {
+    const storedToken = await refreshTokenRepository.findByUserId(parsedUserId, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!storedToken) {
+      throw new AppError(5, 'Refresh token not found for user');
+    }
+
+    const deleted = await refreshTokenRepository.deleteById(storedToken.id, { transaction });
+    if (!deleted) {
+      throw new AppError(5, 'Refresh token not found for user');
+    }
+  });
 };
 
 // export const refreshAccessToken = async (refreshToken) => {
@@ -146,7 +216,6 @@ export const loginUser = async (email, password) => {
 // },
 // );
 // const newHashedRefreshToken = crypto.createHash('sha256').update(newRefreshToken).digest('hex');
-// const newExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 //store new refresh token
 // await refreshTokenRepository.create(
 // {
