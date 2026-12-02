@@ -2,11 +2,8 @@ import UserRepository from '../repositories/User.repo.js';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
-import dotenv from 'dotenv';
 import refreshTokenRepository from '../repositories/Refresh_token.repo.js';
 //import sequelize from '../../../../shared/config/database.js';
-
-dotenv.config();
 
 export const registerUser = async (userData) => {
   const { first_name, last_name, email, phone_number, password } = userData;
