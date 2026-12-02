@@ -4,7 +4,7 @@ import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import dotenv from 'dotenv';
 import refreshTokenRepository from '../repositories/Refresh_token.repo.js';
-//import sequelize from '../../../user-service/src/config/database.js';
+//import sequelize from '../../../../shared/config/database.js';
 
 dotenv.config();
 

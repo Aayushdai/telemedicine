@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 import bcrypt from 'bcrypt';
 import UserRepository from '../services/user-service/src/repository/User.repo.js';
-import sequelize from '../services/user-service/src/config/database.js';
+import sequelize from '../shared/config/database.js';
 
 const currentFile = fileURLToPath(import.meta.url); //provides url of the current file
 const currentDir = path.dirname(currentFile); //finds the directory name of the current file
