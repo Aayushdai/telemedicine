@@ -9,6 +9,7 @@ import {
   cancelApplicationHandler,
   getDoctorProfileHandler,
 } from './handlers/doctor.handler.js';
+import { reviewDoctorApplicationHandler } from './handlers/admin.handler.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -24,6 +25,7 @@ grpcServer.addService(doctorProto.DoctorService.service, {
   getDoctorRoleApplicationHistory: getDoctorRoleApplicationsHandler,
   cancelApplicationRequest: cancelApplicationHandler,
   getDoctorProfile: getDoctorProfileHandler,
+  reviewDoctorApplication: reviewDoctorApplicationHandler,
 });
 
 // Start gRPC server

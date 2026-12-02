@@ -47,7 +47,7 @@ grpcServer.addService(patientProto.PatientService.service, {
 });
 
 // Start gRPC server
-const ADMIN_GRPC_URL = process.env.GRPC_ADMIN_SERVICE_URL || '127.0.0.1:50053';
+const ADMIN_GRPC_URL = process.env.GRPC_USER_SERVICE_URL || '127.0.0.1:50057';
 
 export const startAdminGrpcServer = () => {
   grpcServer.bindAsync(ADMIN_GRPC_URL, grpc.ServerCredentials.createInsecure(), (error, port) => {
