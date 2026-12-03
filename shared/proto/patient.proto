@@ -8,8 +8,6 @@ service PatientService {
     rpc EditPatientProfile (EditPatientProfileRequest) returns (EditPatientProfileResponse);
     rpc DeletePatientProfile (DeletePatientProfileRequest) returns (DeletePatientProfileResponse);
     rpc getPatientProfile (GetPatientRequest) returns (GetPatientResponse);
-    //rpc createAppointment (GetCreateAppointmentRequest) returns (GetCreateAppointmentResponse);
-    //rpc getAppointment (GetAppointmentRequest) returns (GetAppointmentResponse);
 }
 
 message GetAppointmentRequest{
