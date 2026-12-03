@@ -2,8 +2,8 @@ import {
   addDoctorRole,
   getDoctorRoleApplications,
   cancelRoleApplication,
-  getDoctorProfile,
-} from '../repositories/doctor.repository.js';
+} from '../repositories/doctor-application.repository.js';
+import { getDoctorProfile } from '../repositories/doctor-profile.repository.js';
 import { getUserProfile } from '../grpc/clients/user.client.js';
 import { AppError } from '../../../../shared/utils/AppError.js';
 

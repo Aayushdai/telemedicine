@@ -1,0 +1,43 @@
+import DoctorProfile from '../models/DoctorProfile.js';
+import Specialization from '../models/Specialization.js';
+
+export const doctorProfileExists = async (userId) => {
+  const profile = await DoctorProfile.findOne({
+    attributes: ['id'],
+    where: {
+      user_id: userId,
+    },
+  });
+
+  return Boolean(profile);
+};
+
+export const createDoctorProfile = async (application, transaction) => {
+  return await DoctorProfile.create(
+    {
+      user_id: application.user_id,
+      specialization_id: application.specialization_id,
+      license_number: application.license_number,
+      qualification: application.qualification,
+      experience_years: application.experience_years,
+      graduated_from: application.graduated_from,
+      bio: application.bio,
+    },
+    { transaction },
+  );
+};
+
+export const getDoctorProfile = async (userId) => {
+  return await DoctorProfile.findOne({
+    where: {
+      user_id: userId,
+    },
+    attributes: ['qualification', 'experience_years', 'graduated_from', 'bio', 'created_at'],
+    include: [
+      {
+        model: Specialization,
+        attributes: ['name', 'description'],
+      },
+    ],
+  });
+};
