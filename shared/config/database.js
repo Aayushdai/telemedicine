@@ -5,10 +5,6 @@ const sequelize = new Sequelize(process.env.DB_NAME, process.env.DB_USER, proces
   port: process.env.DB_PORT,
   dialect: process.env.DB_DIALECT,
 
-  dialectOptions: {
-    allowPublicKeyRetrieval: true,
-  },
-
   logging: false,
 
   pool: {

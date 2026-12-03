@@ -58,7 +58,7 @@ const DoctorApplication = sequelize.define(
     },
 
     consultation_fee: {
-      type: DataTypes.DECIMAL(10, 2),
+      type: DataTypes.DECIMAL(10, 2), //ignore this
       allowNull: true,
     },
 
