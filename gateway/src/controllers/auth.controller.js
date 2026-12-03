@@ -1,17 +1,28 @@
-import { registerAccount, loginUser } from '../services/auth.service.js';
+import {
+  registerAccount,
+  loginUser,
+  refreshAccessToken as refreshAccessTokenService,
+  logoutUser as logoutUserService,
+} from '../services/auth.service.js';
+import { sucessResponse } from '../utils/apiResponse.js';
+import { getGrpcStatusInfo } from '../utils/statusLookup.js';
+import { AppError } from '../utils/AppError.js';
 
 export const register = async (req, res, next) => {
   try {
-    //const { first_name, last_name, email, phone_number, password } = req.body;
-
-    const user = await registerAccount(req.body);
-    //const user = await registerUser({ first_name, last_name, email, phone_number, password });
-    res.status(201).json({
-      message: 'User registered successfully',
-      user,
-    });
+    const response = await registerAccount(req.body);
+    return sucessResponse(res, response.status, response.message);
   } catch (error) {
-    next(error);
+    if (error instanceof AppError) {
+      return next(error);
+    }
+
+    if (typeof error.code === 'number') {
+      const httpInfo = getGrpcStatusInfo(error.code);
+      return next(new AppError(httpInfo.httpCode, error.details));
+    }
+
+    return next(error);
   }
 };
 
@@ -19,9 +30,9 @@ export const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
 
-    const user = await loginUser(email, password);
-
-    res.cookie('refreshToken', user.refreshToken, {
+    const response = await loginUser(email, password);
+    const { refreshToken, ...responseData } = response;
+    res.cookie('refreshToken', refreshToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
@@ -29,31 +40,83 @@ export const login = async (req, res, next) => {
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
-    res.status(200).json({
-      message: 'User logged in successfully',
-      accessToken: user.accessToken,
-      refreshToken: user.refreshToken,
-      user: user.user,
-    });
+    return sucessResponse(res, 200, 'User logged in successfully', responseData);
   } catch (error) {
-    next(error);
+    if (error instanceof AppError) {
+      return next(error);
+    }
+
+    if (typeof error.code === 'number') {
+      const httpInfo = getGrpcStatusInfo(error.code);
+      return next(new AppError(httpInfo.httpCode, error.details));
+    }
+
+    return next(error);
   }
 };
 
-// export const refreshToken = async (req, res, next) => {
-// try {
-// const { refreshToken } = req.body;
-//
-// const tokens = await refreshAccessToken(refreshToken);
-// res.status(200).json({
-// message: 'Access token refreshed successfully',
-// accessToken: tokens.accessToken,
-// refreshToken: tokens.refreshToken,
-// });
-// } catch (error) {
-// next(error);
-// }
-// };
+export const refreshToken = async (req, res, next) => {
+  try {
+    const currentRefreshToken = req.headers.cookie
+      ?.split(';')
+      .map((cookie) => cookie.trim())
+      .find((cookie) => cookie.startsWith('refreshToken='))
+      ?.slice('refreshToken='.length);
+    if (!currentRefreshToken) {
+      throw new AppError(401, 'Refresh token missing');
+    }
+
+    const tokens = await refreshAccessTokenService(currentRefreshToken);
+    return sucessResponse(res, 200, 'Access token refreshed successfully', {
+      accessToken: tokens.accessToken,
+    });
+  } catch (error) {
+    if (error instanceof AppError) {
+      return next(error);
+    }
+
+    if (typeof error.code === 'number') {
+      if (error.details === 'Session expired') {
+        res.clearCookie('refreshToken', {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === 'production',
+          sameSite: 'lax',
+          path: '/api/v1/auth',
+        });
+      }
+
+      const httpInfo = getGrpcStatusInfo(error.code);
+      return next(new AppError(httpInfo.httpCode, error.details));
+    }
+
+    return next(error);
+  }
+};
+
+export const logout = async (req, res, next) => {
+  try {
+    const response = await logoutUserService(req.user.userId);
+    res.clearCookie('refreshToken', {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/api/v1/auth',
+    });
+    return sucessResponse(res, response.status, response.message);
+  } catch (error) {
+    if (error instanceof AppError) {
+      return next(error);
+    }
+
+    if (typeof error.code === 'number') {
+      const httpInfo = getGrpcStatusInfo(error.code);
+      return next(new AppError(httpInfo.httpCode, error.details));
+    }
+
+    return next(error);
+  }
+};
+
 //
 // export const getProfile = async (req, res, next) => {
 // try {
@@ -69,18 +132,7 @@ export const login = async (req, res, next) => {
 // }
 // };
 //
-// export const logout = async (req, res, next) => {
-// try {
-// const { refreshToken } = req.body;
-//
-// await logoutUser(refreshToken);
-// res.status(200).json({
-// message: 'User logged out successfully',
-// });
-// } catch (error) {
-// next(error);
-// }
-// };
+
 //
 // export const deleteAccount = async (req, res, next) => {
 // try {

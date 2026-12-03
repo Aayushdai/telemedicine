@@ -30,3 +30,12 @@ export const updateStatus = (userId, account_status) => {
     });
   });
 };
+
+export const reviewDoctorApplication = (data) => {
+  return new Promise((resolve, reject) => {
+    adminClient.updateDoctorApplication(data, (error, response) => {
+      if (error) return reject(error);
+      resolve(response);
+    });
+  });
+};

@@ -1,30 +1,21 @@
 import grpc from '@grpc/grpc-js';
-import protoLoader from '@grpc/proto-loader';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { loadProto } from '../../../../shared/grpc/proto-loader.js';
 
 import {
   applyDoctorRoleHandler,
   getDoctorRoleApplicationsHandler,
   cancelApplicationHandler,
+  getDoctorProfileHandler,
 } from './handlers/doctor.handler.js';
+import { reviewDoctorApplicationHandler } from './handlers/admin.handler.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Load proto file
-const protoPath = path.join(__dirname, '../../../../proto/doctor.proto');
-
-const packageDefinition = protoLoader.loadSync(protoPath, {
-  keepCase: true,
-  longs: String,
-  enums: String,
-  defaults: true,
-  oneofs: true,
-});
-
-// Load Auth package
-const doctorProto = grpc.loadPackageDefinition(packageDefinition).Doctor;
+const protoPath = path.join(__dirname, '../../../../shared/proto/doctor.proto');
+const doctorProto = loadProto(protoPath).Doctor;
 
 // Create gRPC server
 const grpcServer = new grpc.Server();
@@ -33,6 +24,8 @@ grpcServer.addService(doctorProto.DoctorService.service, {
   createDoctorProfile: applyDoctorRoleHandler,
   getDoctorRoleApplicationHistory: getDoctorRoleApplicationsHandler,
   cancelApplicationRequest: cancelApplicationHandler,
+  getDoctorProfile: getDoctorProfileHandler,
+  reviewDoctorApplication: reviewDoctorApplicationHandler,
 });
 
 // Start gRPC server

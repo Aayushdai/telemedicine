@@ -1,0 +1,90 @@
+syntax = "proto3";
+
+package Patient;
+
+service PatientService {
+    rpc createPatientProfile (CreatePatientRequest) returns (CreatePatientResponse);
+    rpc getAllPatientProfile (GetallPatientRequest) returns (GetallPatientResponse);
+    rpc EditPatientProfile (EditPatientProfileRequest) returns (EditPatientProfileResponse);
+    rpc DeletePatientProfile (DeletePatientProfileRequest) returns (DeletePatientProfileResponse);
+    rpc getPatientProfile (GetPatientRequest) returns (GetPatientResponse);
+    //rpc createAppointment (GetCreateAppointmentRequest) returns (GetCreateAppointmentResponse);
+    //rpc getAppointment (GetAppointmentRequest) returns (GetAppointmentResponse);
+}
+
+message GetAppointmentRequest{
+    int32 id =1;
+    
+}
+
+message GetPatientRequest{
+    int32 id=1;
+}
+message GetPatientResponse{
+    PatientProfile patient=1;
+}
+
+//Request data
+message  CreatePatientRequest{
+    int32 user_id=1;
+    string date_of_birth=2;
+    string gender=3;
+    string address=4;
+
+}
+
+message CreatePatientResponse{
+    int32 id =1;
+    int32 user_id=2;
+    string date_of_birth=3;
+    string gender=4;
+    string address=5;
+
+    string first_name=6;
+    string last_name = 7;
+    string email = 8;
+    string phone_number = 9;
+
+}
+message EditPatientProfileRequest{
+    int32 id=1;
+    string date_of_birth = 2;
+    string gender = 3;
+    string address = 4;
+
+}
+
+message EditPatientProfileResponse{
+    int32 id =1;
+    int32 user_id=2;
+    string date_of_birth=3;
+    string gender=4;
+    string address=5;
+}
+
+message GetallPatientRequest{
+}
+message GetallPatientResponse{
+    repeated PatientProfile patients =1;
+}
+
+message PatientProfile{
+    int32 id =1;
+    int32 user_id=2;
+    string date_of_birth=3;
+    string gender=4;
+    string address=5;
+
+    string first_name=6;
+    string last_name = 7;
+    string email = 8;
+    string phone_number = 9;
+}
+message DeletePatientProfileRequest{
+    int32 id =1;
+}
+
+message DeletePatientProfileResponse{
+    bool success =1;
+    string message =2;
+}

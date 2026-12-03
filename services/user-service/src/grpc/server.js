@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import grpc from '@grpc/grpc-js';
-import protoLoader from '@grpc/proto-loader';
+import { loadProto } from '../../../../shared/grpc/proto-loader.js';
 import {
   getAllUserHandler,
   updateUserHandler,
@@ -20,30 +20,12 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // Load Admin proto
-const ADMIN_PROTO_PATH = path.resolve(__dirname, '../../../../proto/admin.proto');
-
-const adminPackageDefinition = protoLoader.loadSync(ADMIN_PROTO_PATH, {
-  keepCase: true,
-  longs: String,
-  enums: String,
-  defaults: true,
-  oneofs: true,
-});
+const ADMIN_PROTO_PATH = path.resolve(__dirname, '../../../../shared/proto/admin.proto');
+const adminProto = loadProto(ADMIN_PROTO_PATH).Admin;
 
 // Load Patient proto
-const PATIENT_PROTO_PATH = path.resolve(__dirname, '../../../../proto/patient.proto');
-
-const patientPackageDefinition = protoLoader.loadSync(PATIENT_PROTO_PATH, {
-  keepCase: true,
-  longs: String,
-  enums: String,
-  defaults: true,
-  oneofs: true,
-});
-
-// Load packages
-const adminProto = grpc.loadPackageDefinition(adminPackageDefinition).Admin;
-const patientProto = grpc.loadPackageDefinition(patientPackageDefinition).Patient;
+const PATIENT_PROTO_PATH = path.resolve(__dirname, '../../../../shared/proto/patient.proto');
+const patientProto = loadProto(PATIENT_PROTO_PATH).Patient;
 
 // Create ONE gRPC server
 const grpcServer = new grpc.Server();
@@ -65,7 +47,7 @@ grpcServer.addService(patientProto.PatientService.service, {
 });
 
 // Start gRPC server
-const ADMIN_GRPC_URL = process.env.GRPC_ADMIN_SERVICE_URL || '127.0.0.1:50053';
+const ADMIN_GRPC_URL = process.env.GRPC_USER_SERVICE_URL || '127.0.0.1:50057';
 
 export const startAdminGrpcServer = () => {
   grpcServer.bindAsync(ADMIN_GRPC_URL, grpc.ServerCredentials.createInsecure(), (error, port) => {

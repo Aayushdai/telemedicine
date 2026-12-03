@@ -1,0 +1,105 @@
+
+syntax = "proto3";
+
+package Doctor;
+
+service DoctorService {
+    rpc createDoctorProfile (CreateDoctorRequest) returns (DoctorResponse);
+    rpc getDoctorRoleApplicationHistory (roleApplicationRequest) returns (roleApplicationResponse);
+    rpc cancelApplicationRequest (cancelREquest) returns (cancelResponse);
+    rpc getDoctorProfile (profileRequest) returns (profileResponse);
+    rpc reviewDoctorApplication (applicationRequest) returns (applicationResponse);
+}
+
+// createDoctorProfile
+// Request Data
+message CreateDoctorRequest {
+    int32 user_id = 1;
+    int32 specialization_id =2;
+    string license_number = 3;
+    string qualification = 4;
+    int32 experience_years = 5;
+    string graduated_from = 6;
+    string bio = 7;
+
+}
+
+// Response Data
+message DoctorResponse {
+    string status = 1;
+    string message = 2;
+}
+
+// getDoctorRoleApplicationHistory
+message roleApplicationRequest {
+    int32 userId = 1;
+    int32 offset =2;
+    int32 limit =3;
+}
+
+message roleApplicationResponse {
+    string status =1;
+    string message =2;
+    string data = 3;
+}
+
+//cancelApplicationRequest
+message cancelREquest {
+    int32 user_id =1;
+    int32 applicationId = 2;
+}
+message cancelResponse {
+    string status =1;
+    string message =2;
+}
+
+//getDoctorProfile
+message profileRequest {
+    int32 userId =1;
+}
+
+message profileResponse {
+    string status =1;
+    string message =2;
+    profile data =3;
+}
+message profile {
+    int32 patient_profile_id = 1;
+    int32 user_id = 2;
+    string date_of_birth = 3;
+    string gender = 4;
+    string address = 5;
+
+    string first_name = 6;
+    string last_name = 7;
+    string email = 8;
+    string phone_number = 9;
+
+    string qualification = 10;
+    int32 experience_years = 11;
+    string graduated_from = 12;
+    string bio = 13;
+    string created_at = 14;
+
+    Specialization specialization = 15;
+}
+
+message Specialization {
+    string name = 1;
+    string description = 2;
+}
+
+//reviewDoctorApplication
+message applicationRequest {
+    int32 user_id =1;
+    int32 applicationId =2;
+    string kyc_status =3;
+    string rejection_reason =4;
+}
+
+message applicationResponse {
+    int32 status =1;
+    string message =2;
+}
+
+

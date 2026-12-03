@@ -1,0 +1,66 @@
+syntax = "proto3";
+
+package Auth;
+
+ service AuthService {
+    rpc registerUser (RegisterUserRequest) returns (RegisterUserResponse);
+    rpc loginUser (LoginUserRequest) returns (LoginUserResponse);
+    rpc refreshAccessToken (RefreshTokenRequest) returns (RefreshTokenResponse);
+    rpc logoutUser (LogoutUserRequest) returns (AuthActionResponse);
+ }
+
+ // Register Request
+message RegisterUserRequest {
+    string first_name = 1;
+    string last_name = 2;
+    string email = 3;
+    string phone_number = 4;
+    string password = 5;
+}
+
+// Register Response
+message RegisterUserResponse {
+    int32 status = 1;
+    string message = 2;
+}
+
+//login Request
+message LoginUserRequest {
+  string email = 1;
+  string password = 2;
+}
+
+// Login response
+message LoginUserResponse {
+  string accessToken = 1;
+  string refreshToken = 2;
+  User user = 3;
+}
+
+message RefreshTokenRequest {
+  string refreshToken = 1;
+}
+
+message RefreshTokenResponse {
+  string accessToken = 1;
+  string refreshToken = 2;
+}
+
+message LogoutUserRequest {
+  int32 userId = 1;
+}
+
+message AuthActionResponse {
+  int32 status = 1;
+  string message = 2;
+}
+
+// User information
+message User {
+  int32 id = 1;
+  string first_name = 2;
+  string last_name = 3;
+  string email = 4;
+  string phone_number = 5;
+  string role = 6;
+}

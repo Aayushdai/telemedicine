@@ -1,5 +1,5 @@
-import 'dotenv/config';
-import sequelize from './config/database.js';
+import './config/env.js';
+import sequelize from '../../../shared/config/database.js';
 import app from './app.js';
 import { startGrpcServer } from './grpc/server.js';
 

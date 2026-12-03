@@ -1,6 +1,14 @@
-import { getAllUsersProfile, updateUser, updateStatus } from '../services/admin.service.js';
+import {
+  getAllUsersProfile,
+  updateUser,
+  updateStatus,
+  reviewDoctorApplication,
+} from '../services/admin.service.js';
+import { sucessResponse } from '../utils/apiResponse.js';
+import { getGrpcStatusInfo } from '../utils/statusLookup.js';
+import { AppError } from '../utils/AppError.js';
 
-export const getAllUsers = async (req, res, next) => {
+export const getAllUsers = async (_req, res, next) => {
   try {
     const users = await getAllUsersProfile();
     res.status(200).json({
@@ -37,5 +45,28 @@ export const updateUserStatus = async (req, res, next) => {
     });
   } catch (error) {
     next(error);
+  }
+};
+
+export const UpdateReviewedApplicaion = async (req, res, next) => {
+  try {
+    const data = {
+      ...req.params,
+      ...req.body,
+      user_id: req.user.userId,
+    };
+
+    const response = await reviewDoctorApplication(data);
+    return sucessResponse(res, response.status, response.message);
+  } catch (error) {
+    if (error instanceof AppError) {
+      return next(error);
+    }
+
+    if (typeof error.code === 'number') {
+      const httpInfo = getGrpcStatusInfo(error.code);
+      return next(new AppError(httpInfo.httpCode, error.details));
+    }
+    return next(error);
   }
 };
