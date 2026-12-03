@@ -41,3 +41,18 @@ export const getDoctorProfile = async (userId) => {
     ],
   });
 };
+
+export const getAllDoctorProfiles = async ({ limit, offset }) => {
+  return await DoctorProfile.findAndCountAll({
+    attributes: ['qualification', 'experience_years', 'graduated_from', 'bio', 'created_at'],
+    include: [
+      {
+        model: Specialization,
+        attributes: ['name', 'description'],
+      },
+    ],
+    limit,
+    offset,
+    order: [['id', 'ASC']],
+  });
+};

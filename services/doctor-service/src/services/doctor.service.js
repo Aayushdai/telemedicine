@@ -8,6 +8,10 @@ import { getUserProfile } from '../grpc/clients/user.client.js';
 import { AppError } from '../../../../shared/utils/AppError.js';
 
 export const applyDoctorRole = async (doctorData) => {
+  const userProfile = await getUserProfile(doctorData.user_id);
+  if (!userProfile.patient) {
+    throw new AppError(3, 'Profile Completion is required before applying for a doctor role');
+  }
   await addDoctorRole(doctorData);
   return;
 };

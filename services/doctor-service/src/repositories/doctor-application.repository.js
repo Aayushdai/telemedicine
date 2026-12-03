@@ -57,6 +57,32 @@ export const getDoctorRoleApplications = async (reqData) => {
   });
 };
 
+export const getAllDoctorApplications = async (reqData = {}) => {
+  const status = (reqData.status || 'all').toUpperCase();
+  const statuses = ['ALL', 'PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'];
+
+  if (!statuses.includes(status)) {
+    throw new AppError(3, 'Invalid doctor application status filter');
+  }
+
+  return await DoctorApplication.findAndCountAll({
+    where: status === 'ALL' ? {} : { kyc_status: status },
+    include: [
+      {
+        model: Specialization,
+        attributes: ['name'],
+        required: false,
+      },
+    ],
+    offset: reqData.offset,
+    limit: reqData.limit,
+    order: [
+      ['created_at', 'DESC'],
+      ['id', 'DESC'],
+    ],
+  });
+};
+
 export const cancelRoleApplication = async (data) => {
   const application = await DoctorApplication.findOne({
     where: {
