@@ -1,16 +1,11 @@
-import DoctorProfile from '../models/DoctorProfile.js';
 import DoctorApplication from '../models/DoctorApplication.js';
 import Specialization from '../models/Specialization.js';
+import sequelize from '../../../../shared/config/database.js';
 import { AppError } from '../../../../shared/utils/AppError.js';
+import { createDoctorProfile, doctorProfileExists } from './doctor-profile.repository.js';
 
 export const addDoctorRole = async (doctorRoleData) => {
-  const checkProfile = await DoctorProfile.findOne({
-    where: {
-      user_id: doctorRoleData.user_id,
-    },
-  });
-
-  if (checkProfile) {
+  if (await doctorProfileExists(doctorRoleData.user_id)) {
     throw new AppError(6, 'Doctor role already exists');
   }
 
@@ -31,8 +26,6 @@ export const addDoctorRole = async (doctorRoleData) => {
     ...doctorRoleData,
     kyc_status: 'PENDING',
   });
-
-  return;
 };
 
 export const getDoctorRoleApplications = async (reqData) => {
@@ -94,20 +87,43 @@ export const cancelRoleApplication = async (data) => {
       },
     },
   );
-  return;
 };
 
-export const getDoctorProfile = async (userId) => {
-  return await DoctorProfile.findOne({
-    where: {
-      user_id: userId,
-    },
-    attributes: ['qualification', 'experience_years', 'graduated_from', 'bio', 'created_at'],
-    include: [
-      {
-        model: Specialization,
-        attributes: ['name', 'description'],
-      },
-    ],
+export const updateDoctorRoleApplication = async (data) => {
+  const { applicationId, kyc_status, rejection_reason } = data;
+
+  return await sequelize.transaction(async (transaction) => {
+    const application = await DoctorApplication.findByPk(applicationId, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    if (!application) throw new AppError(5, 'Doctor Application not found');
+    if (application.kyc_status !== 'PENDING') throw new AppError(3, 'Application already reviewd');
+
+    if (kyc_status === 'REJECTED') {
+      await application.update(
+        {
+          kyc_status: 'REJECTED',
+          rejection_reason,
+          reviewed_at: new Date(),
+        },
+        { transaction },
+      );
+      return 0;
+    } else if (kyc_status === 'APPROVED') {
+      await createDoctorProfile(application, transaction);
+
+      await application.update(
+        {
+          kyc_status: 'APPROVED',
+          reviewd_at: new Date(),
+        },
+        { transaction },
+      );
+      return 1;
+    } else {
+      throw new AppError(3, 'Invalid application status');
+    }
   });
 };

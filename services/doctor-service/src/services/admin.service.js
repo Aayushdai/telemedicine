@@ -1,4 +1,4 @@
-import { updateDoctorRoleApplication } from '../repositories/admin.repositories.js';
+import { updateDoctorRoleApplication } from '../repositories/doctor-application.repository.js';
 
 export const reviewDoctorApplicationService = async (data) => {
   const response = await updateDoctorRoleApplication(data);
