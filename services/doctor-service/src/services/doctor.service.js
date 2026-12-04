@@ -6,6 +6,7 @@ import {
 import { getDoctorProfile } from '../repositories/doctor-profile.repository.js';
 import { getUserProfile } from '../grpc/clients/user.client.js';
 import { AppError } from '../../../../shared/utils/AppError.js';
+import { createPagination } from '../../../../shared/utils/pagination.js';
 
 export const applyDoctorRole = async (doctorData) => {
   const userProfile = await getUserProfile(doctorData.user_id);
@@ -17,8 +18,11 @@ export const applyDoctorRole = async (doctorData) => {
 };
 
 export const getDoctorRoleApplication = async (reqData) => {
-  const response = await getDoctorRoleApplications(reqData);
-  return response;
+  const { count, rows } = await getDoctorRoleApplications(reqData);
+  return {
+    data: rows,
+    pagination: createPagination(count, rows, reqData.limit, reqData.offset),
+  };
 };
 
 export const cancelApplication = async (data) => {

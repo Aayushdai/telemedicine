@@ -5,8 +5,7 @@ import {
   getDoctorProfile,
 } from '../services/doctor.service.js';
 import { sucessResponse } from '../utils/apiResponse.js';
-import { getGrpcStatusInfo } from '../utils/statusLookup.js';
-import { AppError } from '../utils/AppError.js';
+import { forwardError } from '../utils/forwardError.js';
 
 export const applyDoctorRole = async (req, res, next) => {
   try {
@@ -17,16 +16,7 @@ export const applyDoctorRole = async (req, res, next) => {
 
     return sucessResponse(res, response.status, response.message);
   } catch (error) {
-    if (error instanceof AppError) {
-      return next(error);
-    }
-
-    if (typeof error.code === 'number') {
-      const httpInfo = getGrpcStatusInfo(error.code);
-      return next(new AppError(httpInfo.httpCode, error.details));
-    }
-
-    return next(error);
+    return forwardError(error, next);
   }
 };
 
@@ -36,16 +26,7 @@ export const getDoctorApplicationHistory = async (req, res, next) => {
     const response = await getAppliedRoleHistory(req.user.userId, offset, limit);
     return sucessResponse(res, response.status, response.message, JSON.parse(response.data));
   } catch (error) {
-    if (error instanceof AppError) {
-      return next(error);
-    }
-
-    if (typeof error.code === 'number') {
-      const httpInfo = getGrpcStatusInfo(error.code);
-      return next(new AppError(httpInfo.httpCode, error.details));
-    }
-
-    return next(error);
+    return forwardError(error, next);
   }
 };
 
@@ -57,16 +38,7 @@ export const doctorApplicationCancel = async (req, res, next) => {
 
     return sucessResponse(res, response.status, response.message);
   } catch (error) {
-    if (error instanceof AppError) {
-      return next(error);
-    }
-
-    if (typeof error.code === 'number') {
-      const httpInfo = getGrpcStatusInfo(error.code);
-      return next(new AppError(httpInfo.httpCode, error.details));
-    }
-
-    return next(error);
+    return forwardError(error, next);
   }
 };
 
@@ -86,15 +58,6 @@ export const doctorProfile = async (req, res, next) => {
     const response = await getDoctorProfile(req.user.userId);
     return sucessResponse(res, response.status, response.message, response.data);
   } catch (error) {
-    if (error instanceof AppError) {
-      return next(error);
-    }
-
-    if (typeof error.code === 'number') {
-      const httpInfo = getGrpcStatusInfo(error.code);
-      return next(new AppError(httpInfo.httpCode, error.details));
-    }
-
-    return next(error);
+    return forwardError(error, next);
   }
 };

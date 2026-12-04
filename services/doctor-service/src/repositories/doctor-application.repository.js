@@ -143,7 +143,7 @@ export const updateDoctorRoleApplication = async (data) => {
       await application.update(
         {
           kyc_status: 'APPROVED',
-          reviewd_at: new Date(),
+          reviewed_at: new Date(),
         },
         { transaction },
       );
