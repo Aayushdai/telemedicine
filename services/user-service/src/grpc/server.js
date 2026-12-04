@@ -16,6 +16,14 @@ import {
   getAllPatientsHandler,
 } from './handlers/patient.handler.js';
 
+import {
+  createAppointmentHandlerGRPC,
+  getAppointmentByIdHandlerGRPC,
+  getAllAppointmentsHandlerGRPC,
+  updateAppointmentHandlerGRPC,
+  deleteAppointmentHandlerGRPC,
+} from './handlers/appointment.handler.js';
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -26,6 +34,12 @@ const adminProto = loadProto(ADMIN_PROTO_PATH).Admin;
 // Load Patient proto
 const PATIENT_PROTO_PATH = path.resolve(__dirname, '../../../../shared/proto/patient.proto');
 const patientProto = loadProto(PATIENT_PROTO_PATH).Patient;
+
+const APPOINTMENT_PROTO_PATH = path.resolve(
+  __dirname,
+  '../../../../shared/proto/appointment.proto',
+);
+const appointmentProto = loadProto(APPOINTMENT_PROTO_PATH).Appointment;
 
 // Create ONE gRPC server
 const grpcServer = new grpc.Server();
@@ -46,8 +60,17 @@ grpcServer.addService(patientProto.PatientService.service, {
   getAllPatientProfile: getAllPatientsHandler,
 });
 
+// Register AppointmentService
+grpcServer.addService(appointmentProto.AppointmentService.service, {
+  createAppointment: createAppointmentHandlerGRPC,
+  getAppointmentById: getAppointmentByIdHandlerGRPC,
+  getAllAppointments: getAllAppointmentsHandlerGRPC,
+  updateAppointment: updateAppointmentHandlerGRPC,
+  deleteAppointment: deleteAppointmentHandlerGRPC,
+});
+
 // Start gRPC server
-const ADMIN_GRPC_URL = process.env.GRPC_USER_SERVICE_URL || '127.0.0.1:50057';
+const ADMIN_GRPC_URL = process.env.GRPC_USER_SERVICE_URL;
 
 export const startAdminGrpcServer = () => {
   grpcServer.bindAsync(ADMIN_GRPC_URL, grpc.ServerCredentials.createInsecure(), (error, port) => {

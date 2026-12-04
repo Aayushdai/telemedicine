@@ -1,0 +1,74 @@
+
+syntax = "proto3";
+
+package Appointment;
+
+service AppointmentService {
+    rpc CreateAppointment(CreateAppointmentRequest) returns (CreateAppointmentResponse);
+    rpc GetAppointmentInfo(GetAppointmentRequest) returns (GetAppointmentResponse);
+    rpc GetAllAppointments(GetAllAppointmentsRequest) returns (GetAllAppointmentsResponse);
+}
+
+// Create appointment
+message CreateAppointmentRequest {
+    int32 patient_id = 1;
+    int32 doctor_id = 2;
+    string appointment_date = 3;
+    string start_time = 4;
+    string end_time = 5;
+    string reason = 6;
+    double consultation_fee = 7;
+}
+
+message CreateAppointmentResponse {
+    int32 id = 1;
+    int32 patient_id = 2;
+    int32 doctor_id = 3;
+    string appointment_date = 4;
+    string start_time = 5;
+    string end_time = 6;
+    string reason = 7;
+    double consultation_fee = 8;
+    string status = 9;
+}
+
+// Get appointment by ID
+message GetAppointmentRequest {
+    int32 appointment_id = 1;
+}
+
+message GetAppointmentResponse {
+    int32 id = 1;
+    int32 patient_id = 2;
+    int32 doctor_id = 3;
+    string appointment_date = 4;
+    string start_time = 5;
+    string end_time = 6;
+    string reason = 7;
+    double consultation_fee = 8;
+    string status = 9;
+    string cancellation_reason = 10;
+}
+
+// Get all appointments for a patient
+message GetAllAppointmentsRequest {
+    //int32 patient_id = 1;
+}
+
+message GetAllAppointmentsResponse {
+    string result =1;
+    //repeated AppointmentInfo appointments = 1;
+}
+
+message AppointmentInfo {
+    int32 id = 1;
+    int32 patient_id = 2;
+    int32 doctor_id = 3;
+    string appointment_date = 4;
+    string start_time = 5;
+    string end_time = 6;
+    string reason = 7;
+    double consultation_fee = 8;
+    string status = 9;
+    string cancellation_reason = 10;
+}

@@ -52,3 +52,23 @@ export const getAllPatients = async () => {
   const patients = await PatientRepository.getAllPatients();
   return patients.map(toPatientDTO);
 };
+
+export const getallPatientsByDoctorId = async (doctorId) => {
+  const patients = await PatientRepository.getallPatientsByDoctorId(doctorId);
+  return patients.map(toPatientDTO);
+};
+
+export const myappointments = async (patientId) => {
+  const patient = await PatientRepository.myappointments(patientId);
+  return patient;
+};
+
+export const checkallappointments = async () => {
+  const appointments = await PatientRepository.checkallappointments();
+  return appointments;
+};
+
+export const selectmyAppointments = async (patientId) => {
+  const appointments = await PatientRepository.selectappointment(patientId);
+  return appointments;
+};
