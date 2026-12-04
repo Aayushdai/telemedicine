@@ -1,4 +1,5 @@
 import adminClient from '../grpc/clients/admin.client.js';
+import doctorClient from '../grpc/clients/doctor.client.js';
 
 export const getAllUsersProfile = () => {
   return new Promise((resolve, reject) => {
@@ -33,7 +34,7 @@ export const updateStatus = (userId, account_status) => {
 
 export const reviewDoctorApplication = (data) => {
   return new Promise((resolve, reject) => {
-    adminClient.updateDoctorApplication(data, (error, response) => {
+    doctorClient.reviewDoctorApplication(data, (error, response) => {
       if (error) return reject(error);
       resolve(response);
     });
