@@ -5,24 +5,15 @@ import {
   logoutUser as logoutUserService,
 } from '../services/auth.service.js';
 import { sucessResponse } from '../utils/apiResponse.js';
-import { getGrpcStatusInfo } from '../utils/statusLookup.js';
 import { AppError } from '../utils/AppError.js';
+import { forwardError } from '../utils/forwardError.js';
 
 export const register = async (req, res, next) => {
   try {
     const response = await registerAccount(req.body);
     return sucessResponse(res, response.status, response.message);
   } catch (error) {
-    if (error instanceof AppError) {
-      return next(error);
-    }
-
-    if (typeof error.code === 'number') {
-      const httpInfo = getGrpcStatusInfo(error.code);
-      return next(new AppError(httpInfo.httpCode, error.details));
-    }
-
-    return next(error);
+    return forwardError(error, next);
   }
 };
 
@@ -42,16 +33,7 @@ export const login = async (req, res, next) => {
 
     return sucessResponse(res, 200, 'User logged in successfully', responseData);
   } catch (error) {
-    if (error instanceof AppError) {
-      return next(error);
-    }
-
-    if (typeof error.code === 'number') {
-      const httpInfo = getGrpcStatusInfo(error.code);
-      return next(new AppError(httpInfo.httpCode, error.details));
-    }
-
-    return next(error);
+    return forwardError(error, next);
   }
 };
 
@@ -71,12 +53,8 @@ export const refreshToken = async (req, res, next) => {
       accessToken: tokens.accessToken,
     });
   } catch (error) {
-    if (error instanceof AppError) {
-      return next(error);
-    }
-
-    if (typeof error.code === 'number') {
-      if (error.details === 'Session expired') {
+    return forwardError(error, next, (grpcError) => {
+      if (grpcError.details === 'Session expired') {
         res.clearCookie('refreshToken', {
           httpOnly: true,
           secure: process.env.NODE_ENV === 'production',
@@ -84,12 +62,7 @@ export const refreshToken = async (req, res, next) => {
           path: '/api/v1/auth',
         });
       }
-
-      const httpInfo = getGrpcStatusInfo(error.code);
-      return next(new AppError(httpInfo.httpCode, error.details));
-    }
-
-    return next(error);
+    });
   }
 };
 
@@ -104,16 +77,7 @@ export const logout = async (req, res, next) => {
     });
     return sucessResponse(res, response.status, response.message);
   } catch (error) {
-    if (error instanceof AppError) {
-      return next(error);
-    }
-
-    if (typeof error.code === 'number') {
-      const httpInfo = getGrpcStatusInfo(error.code);
-      return next(new AppError(httpInfo.httpCode, error.details));
-    }
-
-    return next(error);
+    return forwardError(error, next);
   }
 };
 

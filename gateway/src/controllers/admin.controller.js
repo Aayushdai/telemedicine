@@ -5,8 +5,7 @@ import {
   reviewDoctorApplication,
 } from '../services/admin.service.js';
 import { sucessResponse } from '../utils/apiResponse.js';
-import { getGrpcStatusInfo } from '../utils/statusLookup.js';
-import { AppError } from '../utils/AppError.js';
+import { forwardError } from '../utils/forwardError.js';
 
 export const getAllUsers = async (_req, res, next) => {
   try {
@@ -59,14 +58,6 @@ export const UpdateReviewedApplicaion = async (req, res, next) => {
     const response = await reviewDoctorApplication(data);
     return sucessResponse(res, response.status, response.message);
   } catch (error) {
-    if (error instanceof AppError) {
-      return next(error);
-    }
-
-    if (typeof error.code === 'number') {
-      const httpInfo = getGrpcStatusInfo(error.code);
-      return next(new AppError(httpInfo.httpCode, error.details));
-    }
-    return next(error);
+    return forwardError(error, next);
   }
 };

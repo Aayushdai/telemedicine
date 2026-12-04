@@ -9,6 +9,10 @@ service DoctorService {
     rpc cancelApplicationRequest (cancelREquest) returns (cancelResponse);
     rpc getDoctorProfile (profileRequest) returns (profileResponse);
     rpc reviewDoctorApplication (applicationRequest) returns (applicationResponse);
+    rpc getSpecializations (SpecializationsRequest) returns (SpecializationResponse);
+    rpc addSpecialization (AddSpecializationRequest) returns (SpecializationResponse);
+    rpc updateSpecialization (UpdateSpecializationRequest) returns (SpecializationResponse);
+    rpc deleteSpecialization (DeleteSpecializationRequest) returns (SpecializationResponse);
 }
 
 // createDoctorProfile
@@ -100,6 +104,32 @@ message applicationRequest {
 message applicationResponse {
     int32 status =1;
     string message =2;
+}
+
+// Specialization management
+message SpecializationsRequest {
+    int32 offset = 1;
+    int32 limit = 2;
+}
+
+message AddSpecializationRequest {
+    string name = 1;
+    string description = 2;
+}
+
+message UpdateSpecializationRequest {
+    int32 id = 1;
+    string description = 2;
+}
+
+message DeleteSpecializationRequest {
+    int32 id = 1;
+}
+
+message SpecializationResponse {
+    string status = 1;
+    string message = 2;
+    string data = 3;
 }
 
 
