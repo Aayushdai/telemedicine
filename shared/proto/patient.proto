@@ -8,6 +8,7 @@ service PatientService {
     rpc EditPatientProfile (EditPatientProfileRequest) returns (EditPatientProfileResponse);
     rpc DeletePatientProfile (DeletePatientProfileRequest) returns (DeletePatientProfileResponse);
     rpc getPatientProfile (GetPatientRequest) returns (GetPatientResponse);
+    rpc getUserInfoBatch (GetUserInfoBatchRequest) returns (GetUserInfoBatchResponse);
 }
 
 message GetAppointmentRequest{
@@ -85,4 +86,18 @@ message DeletePatientProfileRequest{
 message DeletePatientProfileResponse{
     bool success =1;
     string message =2;
+}
+
+message GetUserInfoBatchRequest {
+    repeated int32 user_ids = 1;
+}
+
+message GetUserInfoBatchResponse {
+    repeated UserInfo users = 1;
+}
+
+message UserInfo {
+    int32 user_id = 1;
+    string full_name = 2;
+    string gender = 3;
 }

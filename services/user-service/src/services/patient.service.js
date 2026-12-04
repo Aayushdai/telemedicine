@@ -1,4 +1,5 @@
 import PatientRepository from '../repository/patient.repo.js';
+import UserRepository from '../repository/User.repo.js';
 
 // Flattens a PatientProfile (with included User) into the shape the proto expects.
 // gRPC drops unknown fields, so a nested `user` object would never reach the gateway.
@@ -29,6 +30,18 @@ export const createPatientProfile = async ({ user_id, date_of_birth, gender, add
 export const getPatientProfile = async (userId) => {
   const patient = await PatientRepository.getPatientProfile(userId);
   return toPatientDTO(patient);
+};
+
+export const getUserInfoBatch = async (userIds) => {
+  const users = await UserRepository.findUserInfoByIds(userIds);
+  return users.map((user) => {
+    const userData = user.toJSON();
+    return {
+      user_id: userData.id,
+      full_name: `${userData.first_name} ${userData.last_name}`.trim(),
+      gender: userData.patientProfile?.gender || '',
+    };
+  });
 };
 
 // Returns the updated profile, or null when no profile exists for this user

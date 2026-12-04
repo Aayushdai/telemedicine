@@ -16,6 +16,15 @@ import {
   updateSpecializationHandler,
   deleteSpecializationHandler,
 } from './handlers/admin.handler.js';
+import {
+  createDoctorPackageHandler,
+  getMyDoctorPackageHandler,
+  updateDoctorPackageHandler,
+  deactivateDoctorPackageHandler,
+  getDoctorPackagesHandler,
+  reviewDoctorPackageHandler,
+  getApprovedDoctorPackagesHandler,
+} from './handlers/doctor-package.handler.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -36,6 +45,13 @@ grpcServer.addService(doctorProto.DoctorService.service, {
   addSpecialization: addSpecializationHandler,
   updateSpecialization: updateSpecializationHandler,
   deleteSpecialization: deleteSpecializationHandler,
+  createDoctorPackage: createDoctorPackageHandler,
+  getMyDoctorPackage: getMyDoctorPackageHandler,
+  updateDoctorPackage: updateDoctorPackageHandler,
+  deactivateDoctorPackage: deactivateDoctorPackageHandler,
+  getDoctorPackages: getDoctorPackagesHandler,
+  reviewDoctorPackage: reviewDoctorPackageHandler,
+  getApprovedDoctorPackages: getApprovedDoctorPackagesHandler,
 });
 
 // Start gRPC server

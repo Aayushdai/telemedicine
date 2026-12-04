@@ -14,6 +14,7 @@ import {
   updatePatientProfileHandler,
   deletePatientProfileHandler,
   getAllPatientsHandler,
+  getUserInfoBatchHandler,
 } from './handlers/patient.handler.js';
 
 import {
@@ -58,6 +59,7 @@ grpcServer.addService(patientProto.PatientService.service, {
   editPatientProfile: updatePatientProfileHandler,
   deletePatientProfile: deletePatientProfileHandler,
   getAllPatientProfile: getAllPatientsHandler,
+  getUserInfoBatch: getUserInfoBatchHandler,
 });
 
 // Register AppointmentService

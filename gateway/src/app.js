@@ -6,6 +6,7 @@ import AdminRoutes from './routes/admin.route.js';
 import PatientRoutes from './routes/patient.route.js';
 import AppointmentRoutes from './routes/appointment.route.js';
 import SpecializationRoutes from './routes/specialization.routes.js';
+import DoctorPackageRoutes from './routes/doctor-package.routes.js';
 
 import { errorHandler } from './middlewares/errorHandler.js';
 
@@ -18,6 +19,7 @@ app.use('/api/v1/admin', AdminRoutes);
 app.use('/api/v1/specializations', SpecializationRoutes);
 app.use('/api/v1/patient', PatientRoutes);
 app.use('/api/v1/appointment', AppointmentRoutes);
+app.use('/api/v1/doctor-packages', DoctorPackageRoutes);
 
 //centralized error handler
 app.use(errorHandler);

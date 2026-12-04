@@ -26,3 +26,13 @@ export const getUserProfile = (user_id) => {
     });
   });
 };
+
+export const getUserInfoBatch = (user_ids) => {
+  return new Promise((resolve, reject) => {
+    userClient.getUserInfoBatch({ user_ids }, (error, response) => {
+      if (error) return reject(error);
+
+      resolve(response.users);
+    });
+  });
+};

@@ -39,10 +39,6 @@ export async function up(queryInterface) {
       type: DataTypes.DECIMAL(10, 2),
       allowNull: false,
     },
-    terms_and_conditions: {
-      type: DataTypes.TEXT,
-      allowNull: true,
-    },
     status: {
       type: DataTypes.ENUM('PENDING', 'APPROVED', 'REJECTED', 'INACTIVE'),
       allowNull: false,

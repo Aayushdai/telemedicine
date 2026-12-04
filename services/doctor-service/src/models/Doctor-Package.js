@@ -48,11 +48,6 @@ const DoctorPackage = sequelize.define(
       },
     },
 
-    terms_and_conditions: {
-      type: DataTypes.TEXT,
-      allowNull: true,
-    },
-
     status: {
       type: DataTypes.ENUM('PENDING', 'APPROVED', 'REJECTED', 'INACTIVE'),
       allowNull: false,
