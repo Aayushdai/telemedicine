@@ -1,8 +1,6 @@
 import { AppError } from '../../../../shared/utils/AppError.js';
 import sequelize from '../../../../shared/config/database.js';
-import DoctorApplication from '../models/DoctorApplication.js';
-import DoctorProfile from '../models/DoctorProfile.js';
-import Specialization from '../models/Specialization.js';
+import { DoctorApplication, DoctorProfile, Specialization } from '../models/index.js';
 
 export const getSpecializations = async (data) => {
   return await Specialization.findAndCountAll({

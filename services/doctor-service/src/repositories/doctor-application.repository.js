@@ -1,5 +1,4 @@
-import DoctorApplication from '../models/DoctorApplication.js';
-import Specialization from '../models/Specialization.js';
+import { DoctorApplication, Specialization } from '../models/index.js';
 import sequelize from '../../../../shared/config/database.js';
 import { AppError } from '../../../../shared/utils/AppError.js';
 import { createDoctorProfile, doctorProfileExists } from './doctor-profile.repository.js';
@@ -47,6 +46,7 @@ export const getDoctorRoleApplications = async (reqData) => {
     include: [
       {
         model: Specialization,
+        as: 'specialization',
         attributes: ['name'],
         required: false,
       },
@@ -70,6 +70,7 @@ export const getAllDoctorApplications = async (reqData = {}) => {
     include: [
       {
         model: Specialization,
+        as: 'specialization',
         attributes: ['name'],
         required: false,
       },
