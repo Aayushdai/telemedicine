@@ -37,5 +37,18 @@ class PatientService {
       ],
     });
   }
+  async getallPatientsByDoctorId(doctorId) {
+    return await PatientProfile.findAll({
+      where: { doctor_id: doctorId },
+      include: [
+        {
+          model: User,
+          as: 'user',
+          attributes: ['id', 'first_name', 'last_name', 'email', 'phone_number'],
+        },
+      ],
+    });
+  }
 }
+
 export default new PatientService();

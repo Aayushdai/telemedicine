@@ -32,9 +32,7 @@
     "dev:payment": "npm run dev --workspace=services/payment-service",
     "dev:admin": "npm run dev --workspace=services/admin-service",
     "dev:notification": "npm run dev --workspace=services/notification-service",
-    
     "dev": "concurrently \"npm run dev:gateway\" \"npm run dev:notification-worker\" \"npm run dev:auth\" \"npm run dev:user\" \"npm run dev:doctor\" \"npm run dev:appointment\" \"npm run dev:consultant\" \"npm run dev:payment\" \"npm run dev:admin\" \"npm run dev:notification\"",
-    
     "start:gateway": "npm run start --workspace=gateway",
     "start:auth": "npm run start --workspace=services/auth-service",
     "start:user": "npm run start --workspace=services/user-service",
@@ -44,17 +42,14 @@
     "start:payment": "npm run start --workspace=services/payment-service",
     "start:admin": "npm run start --workspace=services/admin-service",
     "start:notification": "npm run start --workspace=services/notification-service",
-    
     "db:migrate": "cd migrations && sequelize-cli db:migrate",
     "db:migrate:undo": "cd migrations && sequelize-cli db:migrate:undo",
     "db:migrate:undo:all": "cd migrations && sequelize-cli db:migrate:undo:all",
     "db:migrate:status": "cd migrations && sequelize-cli db:migrate:status",
     "db:migration:create": "cd migrations && sequelize-cli migration:generate --name",
-    
     "db:seed": "cd migrations && sequelize-cli db:seed:all",
     "db:seed:undo": "cd migrations && sequelize-cli db:seed:undo",
     "db:seed:undo:all": "cd migrations && sequelize-cli db:seed:undo:all",
-    
     "db:seeder:create": "cd migrations && sequelize-cli seed:generate --name",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
@@ -77,5 +72,8 @@
       "eslint --fix",
       "prettier --write"
     ]
+  },
+  "dependencies": {
+    "node-gyp-build": "^4.8.4"
   }
 }
