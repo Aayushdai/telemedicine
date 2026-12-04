@@ -1,5 +1,4 @@
-import DoctorProfile from '../models/DoctorProfile.js';
-import Specialization from '../models/Specialization.js';
+import { DoctorProfile, Specialization } from '../models/index.js';
 
 export const doctorProfileExists = async (userId) => {
   const profile = await DoctorProfile.findOne({
@@ -36,6 +35,7 @@ export const getDoctorProfile = async (userId) => {
     include: [
       {
         model: Specialization,
+        as: 'specialization',
         attributes: ['name', 'description'],
       },
     ],
@@ -48,6 +48,7 @@ export const getAllDoctorProfiles = async ({ limit, offset }) => {
     include: [
       {
         model: Specialization,
+        as: 'specialization',
         attributes: ['name', 'description'],
       },
     ],

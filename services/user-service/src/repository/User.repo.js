@@ -1,4 +1,6 @@
-import { User } from '../models/index.js';
+import { Op } from 'sequelize';
+import { PatientProfile, User } from '../models/index.js';
+
 class UserRepository {
   async create(userData) {
     return await User.create(userData);
@@ -6,6 +8,21 @@ class UserRepository {
 
   async findById(userId) {
     return await User.findByPk(userId);
+  }
+
+  async findUserInfoByIds(userIds) {
+    return await User.findAll({
+      where: { id: { [Op.in]: userIds } },
+      attributes: ['id', 'first_name', 'last_name'],
+      include: [
+        {
+          model: PatientProfile,
+          as: 'patientProfile',
+          attributes: ['gender'],
+          required: false,
+        },
+      ],
+    });
   }
 
   async findAll() {

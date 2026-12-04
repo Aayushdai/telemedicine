@@ -6,6 +6,7 @@ import {
   updatePatientProfile,
   deletePatientProfile,
   getAllPatients,
+  getUserInfoBatch,
 } from '../../services/patient.service.js';
 
 const internalError = (error) => ({
@@ -35,6 +36,16 @@ export const getPatientProfileHandler = async (call, callback) => {
     callback(null, { patient });
   } catch (error) {
     console.error('Get patient profile error:', error);
+    callback(internalError(error));
+  }
+};
+
+export const getUserInfoBatchHandler = async (call, callback) => {
+  try {
+    const users = await getUserInfoBatch(call.request.user_ids);
+    callback(null, { users });
+  } catch (error) {
+    console.error('Get user info batch error:', error);
     callback(internalError(error));
   }
 };
