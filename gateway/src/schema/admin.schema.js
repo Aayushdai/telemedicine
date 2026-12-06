@@ -10,3 +10,17 @@ export const doctorApplicationBodySchema = z.object({
   }),
   rejection_reason: z.string().default(''),
 });
+
+export const userIdSchema = z.object({
+  id: z.coerce.number().int().positive(),
+});
+
+export const updateUserBodySchema = z.object({
+  first_name: z.string().trim().min(1).max(100).optional(),
+  last_name: z.string().trim().min(1).max(100).optional(),
+  phone_number: z.string().max(20).optional(),
+});
+
+export const updateUserStatusBodySchema = z.object({
+  account_status: z.enum(['ACTIVE', 'INACTIVE', 'SUSPENDED']),
+});

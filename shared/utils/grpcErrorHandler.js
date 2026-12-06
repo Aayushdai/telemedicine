@@ -11,6 +11,6 @@ export const grpcErrorHandler = (err, callback) => {
 
   return callback({
     code: grpc.status.INTERNAL,
-    message: err,
+    message: err?.message || 'Internal server error',
   });
 };

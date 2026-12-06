@@ -1,4 +1,5 @@
 import UserRepository from '../repository/User.repo.js';
+import { AppError } from '../../../../shared/utils/AppError.js';
 
 export const getAllUsers = async () => {
   const users = await UserRepository.findAll();
@@ -11,7 +12,7 @@ export const getAllUsers = async () => {
 export const updateUserProfile = async (userId, updateData) => {
   const user = await UserRepository.findById(userId);
   if (!user) {
-    throw new Error('User not found');
+    throw new AppError(5, 'User not found');
   }
   const updatedUser = await UserRepository.update(userId, updateData);
   const { password: _, ...userWithoutPassword } = updatedUser.toJSON();
@@ -21,7 +22,7 @@ export const updateUserProfile = async (userId, updateData) => {
 export const updateUserStatus = async (userId, status) => {
   const user = await UserRepository.findById(userId);
   if (!user) {
-    throw new Error('User not found');
+    throw new AppError(5, 'User not found');
   }
   const updatedUser = await UserRepository.updateStatus(userId, status);
   const { password: _, ...userWithoutPassword } = updatedUser.toJSON();

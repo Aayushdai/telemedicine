@@ -18,7 +18,7 @@ export const updateUser = (userId, updateData) => {
       if (error) {
         return reject(error);
       }
-      resolve(response);
+      resolve(response.user);
     });
   });
 };
@@ -27,7 +27,7 @@ export const updateStatus = (userId, account_status) => {
   return new Promise((resolve, reject) => {
     adminClient.updateStatus({ id: userId, account_status }, (error, response) => {
       if (error) return reject(error);
-      resolve(response);
+      resolve(response.user);
     });
   });
 };

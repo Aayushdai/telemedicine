@@ -1,5 +1,6 @@
 import PatientRepository from '../repository/patient.repo.js';
 import UserRepository from '../repository/User.repo.js';
+import { AppError } from '../../../../shared/utils/AppError.js';
 
 // Flattens a PatientProfile (with included User) into the shape the proto expects.
 // gRPC drops unknown fields, so a nested `user` object would never reach the gateway.
@@ -26,9 +27,12 @@ export const createPatientProfile = async ({ user_id, date_of_birth, gender, add
   return toPatientDTO(patient);
 };
 
-// Returns null when no profile exists for this user
+// Throws NOT_FOUND when no profile exists for this user.
 export const getPatientProfile = async (userId) => {
   const patient = await PatientRepository.getPatientProfile(userId);
+  if (!patient) {
+    throw new AppError(5, 'Patient not found');
+  }
   return toPatientDTO(patient);
 };
 
@@ -44,10 +48,12 @@ export const getUserInfoBatch = async (userIds) => {
   });
 };
 
-// Returns the updated profile, or null when no profile exists for this user
+// Throws NOT_FOUND when no profile exists for this user.
 export const updatePatientProfile = async (userId, { date_of_birth, gender, address }) => {
   const existing = await PatientRepository.getPatientProfile(userId);
-  if (!existing) return null;
+  if (!existing) {
+    throw new AppError(5, 'Patient not found');
+  }
 
   await PatientRepository.updatePatientProfile(userId, { date_of_birth, gender, address });
 
@@ -55,9 +61,12 @@ export const updatePatientProfile = async (userId, { date_of_birth, gender, addr
   return toPatientDTO(updated);
 };
 
-// Returns true if a profile was deleted
+// Throws NOT_FOUND when no profile was deleted.
 export const deletePatientProfile = async (userId) => {
   const deletedRows = await PatientRepository.deletePatientProfile(userId);
+  if (!deletedRows) {
+    throw new AppError(5, 'Patient not found');
+  }
   return deletedRows > 0;
 };
 
