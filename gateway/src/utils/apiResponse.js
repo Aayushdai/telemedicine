@@ -1,9 +1,10 @@
 import { getHttpStatusInfo } from './statusLookup.js';
-export const sucessResponse = (res, statusCode, message, data) => {
+export const sucessResponse = (res, statusCode, message, data, pagination) => {
   return res.status(Number(statusCode)).json({
     sucess: true,
     message: message,
     ...(data !== undefined && { data }),
+    ...(pagination !== undefined && { pagination }),
   });
 };
 

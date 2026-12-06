@@ -47,7 +47,7 @@ export const updatePatientProfileHandler = async (call, callback) => {
 
 export const deletePatientProfileHandler = async (call, callback) => {
   try {
-    const deleted = await deletePatientProfile(call.request.id);
+    await deletePatientProfile(call.request.id);
     return callback(null, {
       success: true,
       message: 'Patient profile deleted successfully',
@@ -59,8 +59,11 @@ export const deletePatientProfileHandler = async (call, callback) => {
 
 export const getAllPatientsHandler = async (call, callback) => {
   try {
-    const patients = await getAllPatients();
-    return callback(null, { patients });
+    const response = await getAllPatients(call.request);
+    return callback(null, {
+      patients: response.data,
+      pagination: response.pagination,
+    });
   } catch (error) {
     return grpcErrorHandler(error, callback);
   }

@@ -1,6 +1,7 @@
 import PatientRepository from '../repository/patient.repo.js';
 import UserRepository from '../repository/User.repo.js';
 import { AppError } from '../../../../shared/utils/AppError.js';
+import { createPagination } from '../../../../shared/utils/pagination.js';
 
 // Flattens a PatientProfile (with included User) into the shape the proto expects.
 // gRPC drops unknown fields, so a nested `user` object would never reach the gateway.
@@ -70,9 +71,12 @@ export const deletePatientProfile = async (userId) => {
   return deletedRows > 0;
 };
 
-export const getAllPatients = async () => {
-  const patients = await PatientRepository.getAllPatients();
-  return patients.map(toPatientDTO);
+export const getAllPatients = async (request) => {
+  const { count, rows } = await PatientRepository.getAllPatients(request);
+  return {
+    data: rows.map(toPatientDTO),
+    pagination: createPagination(count, rows, request.limit, request.offset),
+  };
 };
 
 export const getallPatientsByDoctorId = async (doctorId) => {

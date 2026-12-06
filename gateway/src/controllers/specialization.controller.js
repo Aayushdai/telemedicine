@@ -12,7 +12,13 @@ const parsedData = (response) => JSON.parse(response.data);
 export const getSpecializations = async (req, res, next) => {
   try {
     const response = await getSpecializationsService(req.query);
-    return sucessResponse(res, response.status, response.message, parsedData(response));
+    return sucessResponse(
+      res,
+      response.status,
+      response.message,
+      parsedData(response),
+      response.pagination,
+    );
   } catch (error) {
     return forwardError(error, next);
   }

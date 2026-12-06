@@ -11,9 +11,9 @@ export const createAppointment = (appointmentData) => {
   });
 };
 
-export const getAppointmentsByUserId = (userId) => {
+export const getAppointments = (offset, limit) => {
   return new Promise((resolve, reject) => {
-    appointmentClient.getAllAppointments({ userId }, (error, response) => {
+    appointmentClient.getAllAppointments({ offset, limit }, (error, response) => {
       if (error) {
         return reject(error);
       }

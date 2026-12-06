@@ -1,12 +1,17 @@
 import UserRepository from '../repository/User.repo.js';
 import { AppError } from '../../../../shared/utils/AppError.js';
+import { createPagination } from '../../../../shared/utils/pagination.js';
 
-export const getAllUsers = async () => {
-  const users = await UserRepository.findAll();
-  return users.map((user) => {
+export const getAllUsers = async (request) => {
+  const { count, rows } = await UserRepository.findAndCountAll(request);
+  const users = rows.map((user) => {
     const { password: _, ...userWithoutPassword } = user.toJSON();
     return userWithoutPassword;
   });
+  return {
+    data: users,
+    pagination: createPagination(count, rows, request.limit, request.offset),
+  };
 };
 
 export const updateUserProfile = async (userId, updateData) => {

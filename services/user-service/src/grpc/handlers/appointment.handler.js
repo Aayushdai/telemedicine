@@ -25,8 +25,11 @@ export const getAppointmentInfoHandlerGRPC = async (call, callback) => {
 
 export const getAllAppointmentsHandlerGRPC = async (call, callback) => {
   try {
-    const appointments = await getAllAppointments();
-    return callback(null, { result: JSON.stringify(appointments) });
+    const response = await getAllAppointments(call.request);
+    return callback(null, {
+      result: JSON.stringify(response.data),
+      pagination: response.pagination,
+    });
   } catch (error) {
     return grpcErrorHandler(error, callback);
   }

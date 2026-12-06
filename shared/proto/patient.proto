@@ -62,9 +62,20 @@ message EditPatientProfileResponse{
 }
 
 message GetallPatientRequest{
+    int32 offset = 1;
+    int32 limit = 2;
 }
 message GetallPatientResponse{
     repeated PatientProfile patients =1;
+    Pagination pagination = 2;
+}
+
+message Pagination {
+    int32 total = 1;
+    int32 limit = 2;
+    int32 offset = 3;
+    bool hasNextPage = 4;
+    bool hasPreviousPage = 5;
 }
 
 message PatientProfile{

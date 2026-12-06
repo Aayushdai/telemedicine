@@ -51,10 +51,16 @@ export const deleteProfile = async (req, res, next) => {
   }
 };
 
-export const getAllPatientProfiles = async (_req, res, next) => {
+export const getAllPatientProfiles = async (req, res, next) => {
   try {
-    const response = await GetAllPatients();
-    return sucessResponse(res, 200, 'All patient profiles retrieved successfully', response);
+    const response = await GetAllPatients(req.query.offset, req.query.limit);
+    return sucessResponse(
+      res,
+      200,
+      'All patient profiles retrieved successfully',
+      response.patients,
+      response.pagination,
+    );
   } catch (error) {
     return forwardError(error, next);
   }

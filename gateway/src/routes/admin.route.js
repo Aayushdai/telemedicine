@@ -12,6 +12,7 @@ import { authorizeRoles } from '../middlewares/authorize.middleware.js';
 import {
   doctorApplicationIdSchema,
   doctorApplicationBodySchema,
+  adminUsersListQuerySchema,
   updateUserBodySchema,
   updateUserStatusBodySchema,
   userIdSchema,
@@ -20,7 +21,13 @@ import validationMiddleware from '../validations/validation.middleware.js';
 
 const router = express.Router();
 
-router.get('/users', authenticateUser, authorizeRoles('ADMIN'), getAllUsers);
+router.get(
+  '/users',
+  authenticateUser,
+  authorizeRoles('ADMIN'),
+  validationMiddleware({ query: adminUsersListQuerySchema }),
+  getAllUsers,
+);
 router.put(
   '/users/:id',
   authenticateUser,

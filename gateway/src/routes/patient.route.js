@@ -13,6 +13,7 @@ import validationMiddleware from '../validations/validation.middleware.js';
 import {
   patientProfileCreateSchema,
   patientProfileIdSchema,
+  patientProfileListQuerySchema,
   patientProfileUpdateSchema,
 } from '../schema/patient.schema.js';
 import { appointmentCreateSchema } from '../schema/appointment.schema.js';
@@ -38,7 +39,11 @@ router.delete(
   validationMiddleware({ params: patientProfileIdSchema }),
   deleteProfile,
 );
-router.get('/', getAllPatientProfiles);
+router.get(
+  '/',
+  validationMiddleware({ query: patientProfileListQuerySchema }),
+  getAllPatientProfiles,
+);
 router.post(
   '/appointments',
   authenticateUser,

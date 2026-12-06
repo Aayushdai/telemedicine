@@ -7,10 +7,16 @@ import {
 import { sucessResponse } from '../utils/apiResponse.js';
 import { forwardError } from '../utils/forwardError.js';
 
-export const getAllUsers = async (_req, res, next) => {
+export const getAllUsers = async (req, res, next) => {
   try {
-    const users = await getAllUsersProfile();
-    return sucessResponse(res, 200, 'Users fetched successfully', users);
+    const response = await getAllUsersProfile(req.query.offset, req.query.limit);
+    return sucessResponse(
+      res,
+      200,
+      'Users fetched successfully',
+      response.users,
+      response.pagination,
+    );
   } catch (error) {
     return forwardError(error, next);
   }

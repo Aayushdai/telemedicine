@@ -1,5 +1,6 @@
 import AppointmentRepository from '../repository/appointment.repo.js';
 import { AppError } from '../../../../shared/utils/AppError.js';
+import { createPagination } from '../../../../shared/utils/pagination.js';
 
 const toAppointmentDTO = (appointment) => {
   if (!appointment) return null;
@@ -30,7 +31,10 @@ export const getAppointmentById = async (appointmentId) => {
   return toAppointmentDTO(appointment);
 };
 
-export const getAllAppointments = async () => {
-  const appointments = await AppointmentRepository.getAllAppointments();
-  return appointments.map(toAppointmentDTO);
+export const getAllAppointments = async (request) => {
+  const { count, rows } = await AppointmentRepository.getAllAppointments(request);
+  return {
+    data: rows.map(toAppointmentDTO),
+    pagination: createPagination(count, rows, request.limit, request.offset),
+  };
 };

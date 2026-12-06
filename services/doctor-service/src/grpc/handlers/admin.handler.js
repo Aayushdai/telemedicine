@@ -26,7 +26,8 @@ export const getSpecializationsHandler = async (call, callback) => {
     return callback(null, {
       status: '200',
       message: 'Specializations retrieved successfully',
-      data: JSON.stringify(response),
+      data: JSON.stringify(response.data),
+      pagination: response.pagination,
     });
   } catch (error) {
     return grpcErrorHandler(error, callback);

@@ -4,9 +4,12 @@ import { grpcErrorHandler } from '../../../../../shared/utils/grpcErrorHandler.j
 // Fetch all users
 export const getAllUserHandler = async (call, callback) => {
   try {
-    const users = await getAllUsers();
+    const response = await getAllUsers(call.request);
 
-    return callback(null, { users });
+    return callback(null, {
+      users: response.data,
+      pagination: response.pagination,
+    });
   } catch (error) {
     return grpcErrorHandler(error, callback);
   }

@@ -9,10 +9,11 @@ import {
   updateDoctorPackage,
 } from '../../services/doctor.packages.js';
 
-const packageResponse = (status, message, data) => ({
+const packageResponse = (status, message, data, pagination) => ({
   status: String(status),
   message,
   data: JSON.stringify(data),
+  ...(pagination !== undefined && { pagination }),
 });
 
 export const createDoctorPackageHandler = async (call, callback) => {
@@ -60,7 +61,15 @@ export const deactivateDoctorPackageHandler = async (call, callback) => {
 export const getDoctorPackagesHandler = async (call, callback) => {
   try {
     const response = await getDoctorPackages(call.request);
-    return callback(null, packageResponse(200, 'Doctor packages retrieved successfully', response));
+    return callback(
+      null,
+      packageResponse(
+        200,
+        'Doctor packages retrieved successfully',
+        response.data,
+        response.pagination,
+      ),
+    );
   } catch (error) {
     return grpcErrorHandler(error, callback);
   }
@@ -80,7 +89,12 @@ export const getApprovedDoctorPackagesHandler = async (call, callback) => {
     const response = await getApprovedDoctorPackages(call.request);
     return callback(
       null,
-      packageResponse(200, 'Approved doctor packages retrieved successfully', response),
+      packageResponse(
+        200,
+        'Approved doctor packages retrieved successfully',
+        response.data,
+        response.pagination,
+      ),
     );
   } catch (error) {
     return grpcErrorHandler(error, callback);

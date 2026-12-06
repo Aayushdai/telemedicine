@@ -1,4 +1,4 @@
-import { createAppointment, getAppointmentsByUserId } from '../services/appointment.service.js';
+import { createAppointment, getAppointments } from '../services/appointment.service.js';
 import { sucessResponse } from '../utils/apiResponse.js';
 import { forwardError } from '../utils/forwardError.js';
 
@@ -14,15 +14,14 @@ export const createnewAppointment = async (req, res, next) => {
 
 export const getAppointmentsByUserIdController = async (req, res, next) => {
   try {
-    const userId = Number(req.user.userId);
-
-    const response = await getAppointmentsByUserId(userId);
+    const response = await getAppointments(req.query.offset, req.query.limit);
 
     return sucessResponse(
       res,
       200,
       'Appointments retrieved successfully',
       JSON.parse(response.result),
+      response.pagination,
     );
   } catch (error) {
     return forwardError(error, next);

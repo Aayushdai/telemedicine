@@ -24,7 +24,13 @@ export const getDoctorApplicationHistory = async (req, res, next) => {
   try {
     const { offset, limit } = req.query;
     const response = await getAppliedRoleHistory(req.user.userId, offset, limit);
-    return sucessResponse(res, response.status, response.message, JSON.parse(response.data));
+    return sucessResponse(
+      res,
+      response.status,
+      response.message,
+      JSON.parse(response.data),
+      response.pagination,
+    );
   } catch (error) {
     return forwardError(error, next);
   }
