@@ -3,6 +3,7 @@ import {
   loginUser,
   refreshAccessToken,
   logoutUser,
+  revokeUserRefreshTokens,
 } from '../../services/User.services.js';
 import { grpcErrorHandler } from '../../../../../shared/utils/grpcErrorHandler.js';
 
@@ -56,6 +57,18 @@ export const logoutUserHandler = async (call, callback) => {
     return callback(null, {
       status: 204,
       message: 'User logged out successfully',
+    });
+  } catch (error) {
+    return grpcErrorHandler(error, callback);
+  }
+};
+
+export const revokeUserRefreshTokensHandler = async (call, callback) => {
+  try {
+    await revokeUserRefreshTokens(call.request.userId);
+    return callback(null, {
+      status: 204,
+      message: 'User refresh tokens revoked successfully',
     });
   } catch (error) {
     return grpcErrorHandler(error, callback);

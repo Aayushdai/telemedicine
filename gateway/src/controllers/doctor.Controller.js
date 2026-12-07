@@ -3,6 +3,9 @@ import {
   getAppliedRoleHistory,
   cancelApplicationRequest,
   getDoctorProfile,
+  getDoctorApplicationByID,
+  getAllDoctorApplication,
+  reviewDoctorApplication,
 } from '../services/doctor.service.js';
 import { sucessResponse } from '../utils/apiResponse.js';
 import { forwardError } from '../utils/forwardError.js';
@@ -63,6 +66,42 @@ export const doctorProfile = async (req, res, next) => {
   try {
     const response = await getDoctorProfile(req.user.userId);
     return sucessResponse(res, response.status, response.message, response.data);
+  } catch (error) {
+    return forwardError(error, next);
+  }
+};
+
+export const getDoctorApplication = async (req, res, next) => {
+  try {
+    const response = await getDoctorApplicationByID(Number(req.params.applicationId));
+
+    return sucessResponse(res, 200, 'Doctor application retrieved successfully', response);
+  } catch (error) {
+    return forwardError(error, next);
+  }
+};
+
+export const getAllDoctorApplications = async (req, res, next) => {
+  try {
+    const { offset, limit, kyc_status } = req.query;
+
+    const response = await getAllDoctorApplication(Number(offset), Number(limit), kyc_status);
+
+    return sucessResponse(res, 200, 'Doctor applications retrieved successfully', response);
+  } catch (error) {
+    return forwardError(error, next);
+  }
+};
+
+export const UpdateReviewedApplicaion = async (req, res, next) => {
+  try {
+    const response = await reviewDoctorApplication({
+      applicationId: Number(req.params.applicationId),
+      user_id: req.user.userId,
+      ...req.body,
+    });
+
+    return sucessResponse(res, 200, 'Doctor application reviewed successfully', response);
   } catch (error) {
     return forwardError(error, next);
   }

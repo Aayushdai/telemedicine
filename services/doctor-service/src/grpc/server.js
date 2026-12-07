@@ -9,17 +9,17 @@ import {
   getDoctorRoleApplicationsHandler,
   cancelApplicationHandler,
   getDoctorProfileHandler,
+  getAllDoctorApplicationHandler,
+  getDoctorApplicationByIDHandler,
+  reviewDoctorApplicationHandler,
 } from './handlers/doctor.handler.js';
 
 // Admin handlers
 import {
-  reviewDoctorApplicationHandler,
   getSpecializationsHandler,
   addSpecializationHandler,
   updateSpecializationHandler,
   deleteSpecializationHandler,
-  getAllDoctorApplicationHandler,
-  getDoctorApplicationByIDHandler,
 } from './handlers/admin.handler.js';
 
 // Doctor package handlers
@@ -41,11 +41,6 @@ const doctorProtoPath = path.join(__dirname, '../../../../shared/proto/doctor.pr
 
 const doctorProto = loadProto(doctorProtoPath).Doctor;
 
-// Load Admin Proto
-const adminProtoPath = path.join(__dirname, '../../../../shared/proto/admin.proto');
-
-const adminProto = loadProto(adminProtoPath).Admin;
-
 // Create gRPC server
 const grpcServer = new grpc.Server();
 
@@ -56,6 +51,8 @@ grpcServer.addService(doctorProto.DoctorService.service, {
   cancelApplicationRequest: cancelApplicationHandler,
   getDoctorProfile: getDoctorProfileHandler,
   reviewDoctorApplication: reviewDoctorApplicationHandler,
+  getDoctorApplicationByID: getDoctorApplicationByIDHandler,
+  getAllDoctorApplication: getAllDoctorApplicationHandler,
 
   getSpecializations: getSpecializationsHandler,
   addSpecialization: addSpecializationHandler,
@@ -69,12 +66,6 @@ grpcServer.addService(doctorProto.DoctorService.service, {
   getDoctorPackages: getDoctorPackagesHandler,
   reviewDoctorPackage: reviewDoctorPackageHandler,
   getApprovedDoctorPackages: getApprovedDoctorPackagesHandler,
-});
-
-// Register AdminService on Doctor Service server
-grpcServer.addService(adminProto.AdminService.service, {
-  getAllDoctorApplication: getAllDoctorApplicationHandler,
-  getDoctorApplicationByID: getDoctorApplicationByIDHandler,
 });
 
 // Start gRPC server

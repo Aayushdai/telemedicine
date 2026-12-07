@@ -1,27 +1,36 @@
 import User from './User.js';
-import PatientProfile from './PatientProfile.js';
+import UserProfile from './UserProfile.js';
 import Appointment from './Appointment.js';
+import UserDeletionRequest from './UserDeletionRequest.js';
 
-// Patient - Appointment
-Appointment.belongsTo(PatientProfile, {
+Appointment.belongsTo(UserProfile, {
   foreignKey: 'patient_id',
-  as: 'patientProfile',
+  as: 'userProfile',
 });
 
-PatientProfile.hasMany(Appointment, {
+UserProfile.hasMany(Appointment, {
   foreignKey: 'patient_id',
   as: 'appointments',
 });
 
-// User - PatientProfile
-User.hasOne(PatientProfile, {
+User.hasOne(UserProfile, {
   foreignKey: 'user_id',
-  as: 'patientProfile',
+  as: 'userProfile',
 });
 
-PatientProfile.belongsTo(User, {
+UserProfile.belongsTo(User, {
   foreignKey: 'user_id',
   as: 'user',
 });
 
-export { User, PatientProfile, Appointment };
+User.hasMany(UserDeletionRequest, {
+  foreignKey: 'user_id',
+  as: 'deletionRequests',
+});
+
+UserDeletionRequest.belongsTo(User, {
+  foreignKey: 'user_id',
+  as: 'user',
+});
+
+export { User, UserProfile, Appointment, UserDeletionRequest };

@@ -26,6 +26,21 @@ export const doctorApplicationHistorySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(10),
 });
 
+export const doctorApplicationListQuerySchema = doctorApplicationHistorySchema.extend({
+  kyc_status: z.enum(['ALL', 'PENDING', 'APPROVED', 'REJECTED', 'CANCELLED']).default('ALL'),
+});
+
 export const doctorApplicationCancelSchema = z.object({
   applicationId: z.coerce.number().int().positive(),
+});
+
+export const doctorApplicationIdSchema = z.object({
+  applicationId: z.coerce.number().int().positive(),
+});
+
+export const doctorApplicationBodySchema = z.object({
+  kyc_status: z.enum(['APPROVED', 'REJECTED'], {
+    message: 'Action must be APPROVED or REJECTED',
+  }),
+  rejection_reason: z.string().default(''),
 });

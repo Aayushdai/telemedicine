@@ -1,0 +1,140 @@
+syntax = "proto3";
+
+package User;
+
+service UserService {
+    rpc getAllUsers(GetAllUsersRequest) returns (GetAllUsersResponse);
+    rpc getUserProfile(GetUserProfileRequest) returns (UserProfile);
+    rpc createUserProfile(CreateUserProfileRequest) returns (UserProfile);
+    rpc updateUserProfile(UpdateUserProfileRequest) returns (UserProfile);
+    rpc updateUserStatus(UpdateUserStatusRequest) returns (UserProfile);
+    rpc getUserInfoBatch(GetUserInfoBatchRequest) returns (GetUserInfoBatchResponse);
+    rpc requestAccountDeletion(RequestAccountDeletionRequest) returns (RequestAccountDeletionResponse);
+    rpc getAccountDeletionRequests(GetAccountDeletionRequestsRequest) returns (GetAccountDeletionRequestsResponse);
+    rpc reviewAccountDeletion(ReviewAccountDeletionRequest) returns (ReviewAccountDeletionResponse);
+}
+
+message UserProfile {
+    int32 id = 1;
+    int32 user_id = 2;
+    string first_name = 3;
+    string last_name = 4;
+    string email = 5;
+    string phone_number = 6;
+    string role = 7;
+    string account_status = 8;
+    int32 user_profile_id = 9;
+    string date_of_birth = 10;
+    string gender = 11;
+    string address = 12;
+    bool profile_exists = 13;
+}
+
+message GetAllUsersRequest {
+    int32 offset = 1;
+    int32 limit = 2;
+}
+
+message GetAllUsersResponse {
+    repeated UserProfile users = 1;
+    Pagination pagination = 2;
+}
+
+message GetUserProfileRequest {
+    int32 user_id = 1;
+}
+
+message CreateUserProfileRequest {
+    int32 user_id = 1;
+    string date_of_birth = 2;
+    string gender = 3;
+    string address = 4;
+}
+
+message UpdateUserProfileRequest {
+    int32 user_id = 1;
+    string first_name = 2;
+    bool has_first_name = 3;
+    string last_name = 4;
+    bool has_last_name = 5;
+    string phone_number = 6;
+    bool has_phone_number = 7;
+    string date_of_birth = 8;
+    bool has_date_of_birth = 9;
+    string gender = 10;
+    bool has_gender = 11;
+    string address = 12;
+    bool has_address = 13;
+}
+
+message UpdateUserStatusRequest {
+    int32 user_id = 1;
+    string account_status = 2;
+}
+
+message GetUserInfoBatchRequest {
+    repeated int32 user_ids = 1;
+}
+
+message GetUserInfoBatchResponse {
+    repeated UserInfo users = 1;
+}
+
+message UserInfo {
+    int32 user_id = 1;
+    string full_name = 2;
+    string gender = 3;
+}
+
+message RequestAccountDeletionRequest {
+    int32 user_id = 1;
+}
+
+message RequestAccountDeletionResponse {
+    int32 request_id = 1;
+    string status = 2;
+    string message = 3;
+}
+
+message GetAccountDeletionRequestsRequest {
+    int32 offset = 1;
+    int32 limit = 2;
+    string status = 3;
+}
+
+message AccountDeletionRequest {
+    int32 id = 1;
+    int32 user_id = 2;
+    string user_name = 3;
+    string email = 4;
+    string status = 5;
+    string rejection_reason = 6;
+    string created_at = 7;
+    string reviewed_at = 8;
+    int32 reviewed_by = 9;
+}
+
+message GetAccountDeletionRequestsResponse {
+    repeated AccountDeletionRequest requests = 1;
+    Pagination pagination = 2;
+}
+
+message ReviewAccountDeletionRequest {
+    int32 request_id = 1;
+    int32 admin_id = 2;
+    string decision = 3;
+    string rejection_reason = 4;
+}
+
+message ReviewAccountDeletionResponse {
+    string status = 1;
+    string message = 2;
+}
+
+message Pagination {
+    int32 total = 1;
+    int32 limit = 2;
+    int32 offset = 3;
+    bool hasNextPage = 4;
+    bool hasPreviousPage = 5;
+}

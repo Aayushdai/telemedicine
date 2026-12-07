@@ -1,8 +1,8 @@
 import { DataTypes } from 'sequelize';
 import sequelize from '../../../../shared/config/database.js';
 
-const PatientProfile = sequelize.define(
-  'PatientProfile',
+const UserDeletionRequest = sequelize.define(
+  'UserDeletionRequest',
   {
     id: {
       type: DataTypes.INTEGER,
@@ -16,27 +16,32 @@ const PatientProfile = sequelize.define(
         model: 'users',
         key: 'id',
       },
-      unique: true,
       onUpdate: 'CASCADE',
       onDelete: 'CASCADE',
     },
-    date_of_birth: {
-      type: DataTypes.DATEONLY,
+    status: {
+      type: DataTypes.ENUM('PENDING', 'REJECTED'),
+      allowNull: false,
+      defaultValue: 'PENDING',
+    },
+    rejection_reason: {
+      type: DataTypes.TEXT,
       allowNull: true,
     },
-    gender: {
-      type: DataTypes.ENUM('MALE', 'FEMALE', 'OTHER'),
+    reviewed_by: {
+      type: DataTypes.INTEGER,
       allowNull: true,
     },
-    address: {
-      type: DataTypes.STRING(255),
+    reviewed_at: {
+      type: DataTypes.DATE,
       allowNull: true,
     },
   },
   {
-    tableName: 'patient_profiles',
+    tableName: 'user_deletion_requests',
     timestamps: true,
     underscored: true,
   },
 );
-export default PatientProfile;
+
+export default UserDeletionRequest;

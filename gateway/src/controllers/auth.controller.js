@@ -72,12 +72,6 @@ export const refreshToken = async (req, res, next) => {
 
 export const logout = async (req, res, next) => {
   try {
-    const refreshToken = req.cookies?.refreshToken;
-
-    if (!refreshToken) {
-      throw new AppError(401, 'Already logged out: refresh token not found');
-    }
-
     const response = await logoutUserService(req.user.userId);
 
     res.clearCookie('refreshToken', {

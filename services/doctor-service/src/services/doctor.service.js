@@ -2,15 +2,18 @@ import {
   addDoctorRole,
   getDoctorRoleApplications,
   cancelRoleApplication,
+  updateDoctorRoleApplication,
+  getAllDoctorApplications as getAllDoctorApplicationsRepo,
+  getDoctorApplicationByID as getDoctorApplicationByIDRepo,
 } from '../repositories/doctor-application.repository.js';
 import { getDoctorProfile } from '../repositories/doctor-profile.repository.js';
-import { getUserProfile } from '../grpc/clients/user.client.js';
+import { getUserInfoBatch, getUserProfile } from '../grpc/clients/user.client.js';
 import { AppError } from '../../../../shared/utils/AppError.js';
 import { createPagination } from '../../../../shared/utils/pagination.js';
 
 export const applyDoctorRole = async (doctorData) => {
   const userProfile = await getUserProfile(doctorData.user_id);
-  if (!userProfile.patient) {
+  if (!userProfile.profile_exists) {
     throw new AppError(3, 'Profile Completion is required before applying for a doctor role');
   }
   await addDoctorRole(doctorData);
@@ -36,9 +39,43 @@ export const getDoctorProfiles = async (userId) => {
     throw new AppError(5, 'Doctor Profile Not found');
   }
   const userProfile = await getUserProfile(userId);
-  const patient = userProfile.patient;
   return {
-    ...patient,
+    ...userProfile,
     ...doctorProfile.toJSON(),
   };
+};
+
+export const getAllDoctorApplications = async (reqData) => {
+  const response = await getAllDoctorApplicationsRepo(reqData);
+  const applications = response.rows.map((row) => row.toJSON());
+  const userIds = [...new Set(applications.map((application) => application.user_id))];
+  const userInfo = userIds.length ? await getUserInfoBatch(userIds) : [];
+  const userInfoById = new Map(userInfo.map((user) => [user.user_id, user]));
+
+  return {
+    rows: applications.map((application) => {
+      const applicant = userInfoById.get(application.user_id);
+      if (!applicant) {
+        throw new Error(`Applicant user ${application.user_id} was not returned by user-service`);
+      }
+
+      return {
+        ...application,
+        full_name: applicant.full_name,
+      };
+    }),
+    count: response.count,
+  };
+};
+
+export const getDoctorApplicationByIDService = async (applicationId) =>
+  getDoctorApplicationByIDRepo(applicationId);
+
+export const reviewDoctorApplicationService = async (data) => {
+  const response = await updateDoctorRoleApplication(data);
+  if (response === 0) {
+    return 'Application Rejected';
+  } else {
+    return 'Application Approved';
+  }
 };

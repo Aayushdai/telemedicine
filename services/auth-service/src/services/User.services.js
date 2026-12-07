@@ -33,11 +33,6 @@ export const registerUser = async (userData) => {
 
 export const loginUser = async (email, password) => {
   const user = await UserRepository.findByEmail(email);
-  const isUserLoggedIn = await refreshTokenRepository.findByUserId(user.id);
-  if (isUserLoggedIn) {
-    throw new AppError(16, 'Already logged in: Logout before logging in again');
-  }
-
   if (!user) throw new AppError(16, 'Invalid email or password');
 
   const isPasswordValid = await bcrypt.compare(password, user.password);
@@ -49,6 +44,11 @@ export const loginUser = async (email, password) => {
         ? 'This account is suspended'
         : 'This account is inactive';
     throw new AppError(7, message);
+  }
+
+  const isUserLoggedIn = await refreshTokenRepository.findByUserId(user.id);
+  if (isUserLoggedIn) {
+    throw new AppError(16, 'Already logged in: Logout before logging in again');
   }
 
   const tokenData = { userId: user.id, role: user.role };
@@ -110,6 +110,21 @@ export const refreshAccessToken = async (refreshToken) => {
 
     assertActiveRefreshToken(storedToken, tokenHash, decoded.userId, now);
 
+    const user = await UserRepository.findById(decoded.userId, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!user) {
+      throw new AppError(16, 'Invalid token');
+    }
+    if (user.account_status !== 'ACTIVE') {
+      const message =
+        user.account_status === 'SUSPENDED'
+          ? 'This account is suspended'
+          : 'This account is inactive';
+      throw new AppError(7, message);
+    }
+
     const tokenData = { userId: decoded.userId, role: decoded.role };
     return generateToken(tokenData, process.env.JWT_SECRET, {
       expiresIn: process.env.JWT_EXPIRES_IN,
@@ -143,6 +158,15 @@ export const logoutUser = async (userId) => {
       throw new AppError(5, 'Refresh token not found for user');
     }
   });
+};
+
+export const revokeUserRefreshTokens = async (userId) => {
+  const parsedUserId = Number(userId);
+  if (!Number.isInteger(parsedUserId) || parsedUserId < 1) {
+    throw new AppError(3, 'Invalid user ID');
+  }
+
+  await refreshTokenRepository.deleteByUserId(parsedUserId);
 };
 
 // export const refreshAccessToken = async (refreshToken) => {

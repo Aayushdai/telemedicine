@@ -8,6 +8,7 @@ import {
   loginUserHandler,
   refreshAccessTokenHandler,
   logoutUserHandler,
+  revokeUserRefreshTokensHandler,
 } from './handlers/auth.handler.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -25,6 +26,7 @@ grpcServer.addService(authProto.AuthService.service, {
   loginUser: loginUserHandler,
   refreshAccessToken: refreshAccessTokenHandler,
   logoutUser: logoutUserHandler,
+  revokeUserRefreshTokens: revokeUserRefreshTokensHandler,
 });
 
 // Start gRPC server

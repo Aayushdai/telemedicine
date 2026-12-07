@@ -3,6 +3,9 @@ import {
   getDoctorRoleApplication,
   cancelApplication,
   getDoctorProfiles,
+  getAllDoctorApplications as getAllDoctorApplicationsService,
+  getDoctorApplicationByIDService,
+  reviewDoctorApplicationService,
 } from '../../services/doctor.service.js';
 import { grpcErrorHandler } from '../../../../../shared/utils/grpcErrorHandler.js';
 
@@ -54,6 +57,53 @@ export const getDoctorProfileHandler = async (call, callback) => {
       status: 200,
       message: 'Doctor Profile retrived Sucessfully',
       data: response,
+    });
+  } catch (error) {
+    return grpcErrorHandler(error, callback);
+  }
+};
+
+export const getAllDoctorApplicationHandler = async (call, callback) => {
+  try {
+    const response = await getAllDoctorApplicationsService(call.request);
+
+    return callback(null, {
+      status: '200',
+      message: 'Doctor applications retrieved successfully',
+      applications: response.rows,
+      pagination: {
+        total: response.count,
+        limit: call.request.limit,
+        offset: call.request.offset,
+        hasNextPage: call.request.offset + call.request.limit < response.count,
+        hasPreviousPage: call.request.offset > 0,
+      },
+    });
+  } catch (error) {
+    return grpcErrorHandler(error, callback);
+  }
+};
+
+export const getDoctorApplicationByIDHandler = async (call, callback) => {
+  try {
+    const response = await getDoctorApplicationByIDService(call.request.applicationId);
+
+    return callback(null, {
+      status: '200',
+      message: 'Doctor application retrieved successfully',
+      application: response.toJSON(),
+    });
+  } catch (error) {
+    return grpcErrorHandler(error, callback);
+  }
+};
+
+export const reviewDoctorApplicationHandler = async (call, callback) => {
+  try {
+    const response = await reviewDoctorApplicationService(call.request);
+    return callback(null, {
+      status: 200,
+      message: response,
     });
   } catch (error) {
     return grpcErrorHandler(error, callback);

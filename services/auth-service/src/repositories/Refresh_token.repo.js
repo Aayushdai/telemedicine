@@ -52,6 +52,15 @@ class RefreshTokenrepository {
     });
     return deletedRowsCount > 0;
   }
+
+  async deleteByUserId(userId, options = {}) {
+    return await RefreshToken.destroy({
+      where: {
+        user_id: userId,
+      },
+      ...options,
+    });
+  }
 }
 
 export default new RefreshTokenrepository();

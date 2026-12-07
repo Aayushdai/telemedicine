@@ -2,13 +2,13 @@ openapi: 3.0.3
 info:
   title: Telemedicine Platform Doctor Packages API
   version: 1.0.0
-  description: Public doctor packages, doctor package management, and admin reviews.
+  description: Public doctor packages and doctor package management.
 servers:
   - url: /
     description: Current gateway host
 tags:
   - name: Doctor Packages
-    description: Public doctor packages, doctor package management, and admin reviews.
+    description: Public doctor packages and doctor package management.
 paths:
   /api/v1/doctor-packages:
     get:
@@ -171,104 +171,6 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/UpstreamError'
-  /api/v1/doctor-packages/admin:
-    get:
-      tags:
-        - Doctor Packages
-      summary: List doctor packages for review
-      description: Requires an authenticated ADMIN user.
-      security:
-        - bearerAuth: []
-      parameters:
-        - $ref: '#/components/parameters/Offset'
-        - $ref: '#/components/parameters/Limit'
-        - name: status
-          in: query
-          description: Filter by review status.
-          schema:
-            type: string
-            enum:
-              - ALL
-              - PENDING
-              - APPROVED
-              - REJECTED
-              - INACTIVE
-            default: ALL
-      responses:
-        '200':
-          description: Packages and pagination metadata.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SuccessResponse'
-              example:
-                sucess: true
-                message: Doctor packages retrieved successfully
-                data: []
-                pagination:
-                  offset: 0
-                  limit: 10
-                  total: 0
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        default:
-          $ref: '#/components/responses/UpstreamError'
-  /api/v1/doctor-packages/admin/{packageId}/review:
-    patch:
-      tags:
-        - Doctor Packages
-      summary: Approve or reject a doctor package
-      description: Requires an authenticated ADMIN user.
-      security:
-        - bearerAuth: []
-      parameters:
-        - $ref: '#/components/parameters/PackageId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - status
-              properties:
-                status:
-                  type: string
-                  enum:
-                    - APPROVED
-                    - REJECTED
-                rejection_reason:
-                  type: string
-                  maxLength: 5000
-                  description: Required when status is REJECTED.
-              example:
-                status: REJECTED
-                rejection_reason: Package details need clarification.
-      responses:
-        '200':
-          description: Doctor package review completed.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SuccessResponse'
-              example:
-                sucess: true
-                message: Doctor package review completed
-                data: {}
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        default:
-          $ref: '#/components/responses/UpstreamError'
 components:
   parameters:
     Offset:
@@ -288,14 +190,6 @@ components:
         minimum: 1
         maximum: 100
         default: 10
-    PackageId:
-      name: packageId
-      in: path
-      required: true
-      description: Doctor package ID.
-      schema:
-        type: integer
-        minimum: 1
   responses:
     BadRequest:
       description: Request is invalid or failed input validation.

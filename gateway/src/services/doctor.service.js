@@ -46,3 +46,30 @@ export const getDoctorProfile = (userId) => {
     });
   });
 };
+
+export const getDoctorApplicationByID = (applicationId) => {
+  return new Promise((resolve, reject) => {
+    doctorClient.getDoctorApplicationByID({ applicationId }, (error, response) => {
+      if (error) return reject(error);
+      resolve(response.application);
+    });
+  });
+};
+
+export const getAllDoctorApplication = (offset, limit, kyc_status = '') => {
+  return new Promise((resolve, reject) => {
+    doctorClient.getAllDoctorApplication({ offset, limit, kyc_status }, (error, response) => {
+      if (error) return reject(error);
+      resolve(response);
+    });
+  });
+};
+
+export const reviewDoctorApplication = (data) => {
+  return new Promise((resolve, reject) => {
+    doctorClient.reviewDoctorApplication(data, (error, response) => {
+      if (error) return reject(error);
+      resolve(response);
+    });
+  });
+};
