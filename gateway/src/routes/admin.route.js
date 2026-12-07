@@ -17,6 +17,7 @@ import {
   doctorApplicationIdSchema,
   doctorApplicationBodySchema,
   adminUsersListQuerySchema,
+  adminDoctorApplicationListQuerySchema,
   updateUserBodySchema,
   updateUserStatusBodySchema,
   userIdSchema,
@@ -64,7 +65,7 @@ router.get(
   '/doctorRoleApplication',
   authenticateUser,
   authorizeRoles('ADMIN'),
-  validationMiddleware({ query: adminUsersListQuerySchema }),
+  validationMiddleware({ query: adminDoctorApplicationListQuerySchema }),
   getAllDoctorApplications,
 );
 

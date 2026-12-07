@@ -146,6 +146,61 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/UpstreamError'
+  /api/v1/admin/doctorRoleApplication:
+    get:
+      tags:
+        - Admin
+      summary: List doctor role applications
+      description: Requires an authenticated ADMIN user. Applications are ordered newest first.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Offset'
+        - $ref: '#/components/parameters/Limit'
+        - name: kyc_status
+          in: query
+          description: Filter by application review status. ALL returns every status.
+          schema:
+            type: string
+            enum:
+              - ALL
+              - PENDING
+              - APPROVED
+              - REJECTED
+              - CANCELLED
+            default: ALL
+      responses:
+        '200':
+          description: Applications with applicant names and pagination metadata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                sucess: true
+                message: Doctor applications retrieved successfully
+                data:
+                  applications:
+                    - id: 8
+                      user_id: 7
+                      full_name: Riya Sharma
+                      qualification: MBBS, MD
+                      experience_years: 5
+                      kyc_status: PENDING
+                  pagination:
+                    total: 1
+                    limit: 10
+                    offset: 0
+                    hasNextPage: false
+                    hasPreviousPage: false
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/UpstreamError'
   /api/v1/admin/doctorRoleApplication/{applicationId}:
     patch:
       tags:

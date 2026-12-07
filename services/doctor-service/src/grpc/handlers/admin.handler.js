@@ -84,7 +84,7 @@ export const getAllDoctorApplicationHandler = async (call, callback) => {
     return callback(null, {
       status: '200',
       message: 'Doctor applications retrieved successfully',
-      applications: response.rows.map((row) => row.toJSON()),
+      applications: response.rows,
       pagination: {
         total: response.count,
         limit: call.request.limit,

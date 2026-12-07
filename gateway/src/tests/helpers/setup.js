@@ -18,13 +18,23 @@ process.env.JWT_SECRET = JWT_SECRET;
 export const clients = {
   auth: {},
   admin: {},
+  doctorAdmin: {},
   doctor: {},
   patient: {},
   appointment: {},
 };
 
-for (const name of Object.keys(clients)) {
-  const specifier = new URL(`../../grpc/clients/${name}.client.js`, import.meta.url).href;
+const clientModules = {
+  auth: 'auth',
+  admin: 'admin',
+  doctorAdmin: 'doctor-admin',
+  doctor: 'doctor',
+  patient: 'patient',
+  appointment: 'appointment',
+};
+
+for (const [name, moduleName] of Object.entries(clientModules)) {
+  const specifier = new URL(`../../grpc/clients/${moduleName}.client.js`, import.meta.url).href;
   mock.module(specifier, { defaultExport: clients[name] });
 }
 

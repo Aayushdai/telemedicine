@@ -72,7 +72,7 @@ export const getAllDoctorApplications = async (req, res, next) => {
   try {
     const { offset, limit, kyc_status } = req.query;
 
-    const response = await getAllDoctorApplication(Number(offset), Number(limit), kyc_status || '');
+    const response = await getAllDoctorApplication(Number(offset), Number(limit), kyc_status);
 
     return sucessResponse(res, 200, 'Doctor applications retrieved successfully', response);
   } catch (error) {

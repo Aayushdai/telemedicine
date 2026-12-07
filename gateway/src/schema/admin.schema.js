@@ -20,6 +20,10 @@ export const adminUsersListQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(10),
 });
 
+export const adminDoctorApplicationListQuerySchema = adminUsersListQuerySchema.extend({
+  kyc_status: z.enum(['ALL', 'PENDING', 'APPROVED', 'REJECTED', 'CANCELLED']).default('ALL'),
+});
+
 export const updateUserBodySchema = z.object({
   first_name: z.string().trim().min(1).max(100).optional(),
   last_name: z.string().trim().min(1).max(100).optional(),

@@ -256,34 +256,49 @@ describe('GET /api/v1/admin/doctorRoleApplication', () => {
 
   it('returns 200 with the applications and default paging', async () => {
     const reply = { applications: [{ id: 8 }], pagination: { total: 1, offset: 0, limit: 10 } };
-    clients.admin.getAllDoctorApplication = grpcReply(reply);
+    clients.doctorAdmin.getAllDoctorApplication = grpcReply(reply);
 
     const res = await request(app).get(URL).set('Authorization', bearer(ADMIN));
 
     assert.equal(res.status, 200);
     assert.equal(res.body.message, 'Doctor applications retrieved successfully');
     assert.deepEqual(res.body.data, reply);
-    assert.deepEqual(requestOf(clients.admin.getAllDoctorApplication), {
+    assert.deepEqual(requestOf(clients.doctorAdmin.getAllDoctorApplication), {
       offset: 0,
       limit: 10,
-      kyc_status: '',
+      kyc_status: 'ALL',
     });
   });
 
-  it(
-    'forwards the kyc_status filter to admin-service',
-    { todo: 'adminUsersListQuerySchema strips kyc_status, so the filter never arrives' },
-    async () => {
-      clients.admin.getAllDoctorApplication = grpcReply({ applications: [] });
+  for (const kyc_status of ['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED']) {
+    it(`forwards the ${kyc_status} filter to doctor-service with pagination`, async () => {
+      clients.doctorAdmin.getAllDoctorApplication = grpcReply({ applications: [] });
 
-      await request(app).get(`${URL}?kyc_status=PENDING`).set('Authorization', bearer(ADMIN));
+      await request(app)
+        .get(`${URL}?offset=20&limit=5&kyc_status=${kyc_status}`)
+        .set('Authorization', bearer(ADMIN));
 
-      assert.equal(requestOf(clients.admin.getAllDoctorApplication).kyc_status, 'PENDING');
-    },
-  );
+      assert.deepEqual(requestOf(clients.doctorAdmin.getAllDoctorApplication), {
+        offset: 20,
+        limit: 5,
+        kyc_status,
+      });
+    });
+  }
+
+  it('rejects an unsupported kyc_status without calling doctor-service', async () => {
+    clients.doctorAdmin.getAllDoctorApplication = grpcReply({ applications: [] });
+
+    const res = await request(app)
+      .get(`${URL}?kyc_status=UNKNOWN`)
+      .set('Authorization', bearer(ADMIN));
+
+    assert.equal(res.status, 400);
+    assert.equal(clients.doctorAdmin.getAllDoctorApplication.mock.callCount(), 0);
+  });
 
   it('returns 503 when admin-service is unavailable', async () => {
-    clients.admin.getAllDoctorApplication = grpcFail(grpcError(14, 'Service unavailable'));
+    clients.doctorAdmin.getAllDoctorApplication = grpcFail(grpcError(14, 'Service unavailable'));
 
     const res = await request(app).get(URL).set('Authorization', bearer(ADMIN));
 
@@ -297,29 +312,29 @@ describe('GET /api/v1/admin/doctorRoleApplication/:applicationId', () => {
 
   it('returns 200 with the application and sends the numeric id', async () => {
     const application = { id: 8, kyc_status: 'PENDING' };
-    clients.admin.getDoctorApplicationByID = grpcReply({ application });
+    clients.doctorAdmin.getDoctorApplicationByID = grpcReply({ application });
 
     const res = await request(app).get(URL).set('Authorization', bearer(ADMIN));
 
     assert.equal(res.status, 200);
     assert.equal(res.body.message, 'Doctor application retrieved successfully');
     assert.deepEqual(res.body.data, application);
-    assert.deepEqual(requestOf(clients.admin.getDoctorApplicationByID), { applicationId: 8 });
+    assert.deepEqual(requestOf(clients.doctorAdmin.getDoctorApplicationByID), { applicationId: 8 });
   });
 
   it('returns 400 for a non-numeric id', async () => {
-    clients.admin.getDoctorApplicationByID = grpcReply({});
+    clients.doctorAdmin.getDoctorApplicationByID = grpcReply({});
 
     const res = await request(app)
       .get('/api/v1/admin/doctorRoleApplication/abc')
       .set('Authorization', bearer(ADMIN));
 
     assert.equal(res.status, 400);
-    assert.equal(clients.admin.getDoctorApplicationByID.mock.callCount(), 0);
+    assert.equal(clients.doctorAdmin.getDoctorApplicationByID.mock.callCount(), 0);
   });
 
   it('returns 404 when the application does not exist', async () => {
-    clients.admin.getDoctorApplicationByID = grpcFail(grpcError(5, 'Application not found'));
+    clients.doctorAdmin.getDoctorApplicationByID = grpcFail(grpcError(5, 'Application not found'));
 
     const res = await request(app).get(URL).set('Authorization', bearer(ADMIN));
 
