@@ -33,6 +33,10 @@ export const registerUser = async (userData) => {
 
 export const loginUser = async (email, password) => {
   const user = await UserRepository.findByEmail(email);
+  const isUserLoggedIn = await refreshTokenRepository.findByUserId(user.id);
+  if (isUserLoggedIn) {
+    throw new AppError(16, 'Already logged in: Logout before logging in again');
+  }
 
   if (!user) throw new AppError(16, 'Invalid email or password');
 

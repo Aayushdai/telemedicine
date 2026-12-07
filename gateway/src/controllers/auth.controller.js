@@ -19,6 +19,10 @@ export const register = async (req, res, next) => {
 
 export const login = async (req, res, next) => {
   try {
+    const refresh_Token = req.cookies?.refreshToken;
+    if (refresh_Token) {
+      throw new AppError(401, 'Already logged in: refresh token found');
+    }
     const { email, password } = req.body;
 
     const response = await loginUser(email, password);
@@ -68,7 +72,14 @@ export const refreshToken = async (req, res, next) => {
 
 export const logout = async (req, res, next) => {
   try {
+    const refreshToken = req.cookies?.refreshToken;
+
+    if (!refreshToken) {
+      throw new AppError(401, 'Already logged out: refresh token not found');
+    }
+
     const response = await logoutUserService(req.user.userId);
+
     res.clearCookie('refreshToken', {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
