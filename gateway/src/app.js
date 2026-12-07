@@ -11,9 +11,11 @@ import DoctorPackageRoutes from './routes/doctor-package.routes.js';
 
 import { errorHandler } from './middlewares/errorHandler.js';
 import swaggerSpecs from './config/swagger.js';
+import cookieParser from 'cookie-parser';
 
 const app = express();
 app.use(express.json());
+app.use(cookieParser());
 
 app.get('/api-docs/openapi/:name.json', (req, res) => {
   const swaggerSpec = swaggerSpecs[req.params.name];
