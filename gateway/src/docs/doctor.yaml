@@ -1,0 +1,333 @@
+openapi: 3.0.3
+info:
+  title: Telemedicine Platform Doctor API
+  version: 1.0.0
+  description: Doctor role applications, KYC status, and doctor profile.
+servers:
+  - url: /
+    description: Current gateway host
+tags:
+  - name: Doctor
+    description: Doctor role applications, KYC status, and doctor profile.
+paths:
+  /api/v1/doctor/applyRole:
+    post:
+      tags:
+        - Doctor
+      summary: Apply for the doctor role
+      description: Authenticated PATIENT users can submit an application.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - specialization_id
+                - license_number
+                - qualification
+                - experience_years
+                - graduated_from
+              properties:
+                specialization_id:
+                  type: integer
+                  minimum: 1
+                license_number:
+                  type: string
+                  minLength: 1
+                  maxLength: 30
+                qualification:
+                  type: string
+                  minLength: 1
+                experience_years:
+                  type: integer
+                  minimum: 0
+                graduated_from:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                bio:
+                  type: string
+                  nullable: true
+              example:
+                specialization_id: 2
+                license_number: MED-12345
+                qualification: MD
+                experience_years: 5
+                graduated_from: Example Medical University
+                bio: Family physician
+      responses:
+        '201':
+          description: Doctor role application submitted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                sucess: true
+                message: Doctor Role Applied Sucessful
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        default:
+          $ref: '#/components/responses/UpstreamError'
+  /api/v1/doctor/roleApplicationHistory:
+    get:
+      tags:
+        - Doctor
+      summary: Get the current user’s doctor application history
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Offset'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Application history and pagination metadata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                sucess: true
+                message: GET Doctor Role Applications sucess
+                data: []
+                pagination:
+                  offset: 0
+                  limit: 10
+                  total: 0
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        default:
+          $ref: '#/components/responses/UpstreamError'
+  /api/v1/doctor/application/{applicationId}/cancel:
+    patch:
+      tags:
+        - Doctor
+      summary: Cancel a doctor role application
+      description: Authenticated PATIENT users can cancel their application.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ApplicationId'
+      responses:
+        '200':
+          description: Application cancelled.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                sucess: true
+                message: Application Request Cancel Sucessfull
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/UpstreamError'
+  /api/v1/doctor/kyc-status:
+    get:
+      tags:
+        - Doctor
+      summary: Check the current user’s KYC status
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: KYC status retrieved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                sucess: true
+                message: VERIFIED
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/doctor/profile:
+    get:
+      tags:
+        - Doctor
+      summary: Get the current doctor profile
+      description: Requires an authenticated DOCTOR user.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Doctor profile retrieved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                sucess: true
+                message: Doctor Profile retrived Sucessfully
+                data: {}
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/UpstreamError'
+components:
+  parameters:
+    Offset:
+      name: offset
+      in: query
+      description: Number of records to skip.
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    Limit:
+      name: limit
+      in: query
+      description: Maximum number of records to return (maximum 100).
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 10
+    ApplicationId:
+      name: applicationId
+      in: path
+      required: true
+      description: Doctor application ID.
+      schema:
+        type: integer
+        minimum: 1
+  responses:
+    BadRequest:
+      description: Request is invalid or failed input validation.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            sucess: false
+            message: BAD_REQUEST
+            reason:
+              - field: body.email
+                message: Invalid email address
+    Unauthorized:
+      description: Authentication is missing or invalid, or credentials were rejected.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            sucess: false
+            message: UNAUTHORIZED
+            reason: Invalid or missing token
+    Forbidden:
+      description: The authenticated user does not have permission for this operation.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            sucess: false
+            message: FORBIDDEN
+            reason: You are not authorized to access this resource
+    Conflict:
+      description: Request conflicts with an existing resource or state.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            sucess: false
+            message: CONFLICT
+            reason: Resource already exists or conflicts with current state
+    UpstreamError:
+      description: Gateway or upstream service error (including 5xx service failures and timeouts).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            sucess: false
+            message: SERVICE_UNAVAILABLE
+            reason: Upstream service is unavailable
+    NotFound:
+      description: Requested resource was not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            sucess: false
+            message: NOT_FOUND
+            reason: Resource not found
+  schemas:
+    SuccessResponse:
+      type: object
+      required:
+        - sucess
+        - message
+      properties:
+        sucess:
+          type: boolean
+          example: true
+        message:
+          type: string
+        data:
+          description: Endpoint-specific result; omitted for operations without a data result.
+          oneOf:
+            - type: object
+              additionalProperties: true
+            - type: array
+              items: {}
+            - type: string
+            - type: number
+            - type: boolean
+        pagination:
+          type: object
+          description: Pagination metadata for list endpoints.
+          additionalProperties: true
+    ErrorResponse:
+      type: object
+      required:
+        - sucess
+        - message
+      properties:
+        sucess:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: BAD_REQUEST
+        reason:
+          description: Error detail; validation failures return field/message objects.
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: object
+                properties:
+                  field:
+                    type: string
+                    example: body.email
+                  message:
+                    type: string
+                    example: Invalid email address
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token returned by the login endpoint.

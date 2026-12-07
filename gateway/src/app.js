@@ -1,4 +1,5 @@
 import express from 'express';
+import swaggerUi from 'swagger-ui-express';
 
 import doctorRoute from './routes/doctor.Routes.js';
 import AuthRoutes from './routes/auth.route.js';
@@ -9,9 +10,30 @@ import SpecializationRoutes from './routes/specialization.routes.js';
 import DoctorPackageRoutes from './routes/doctor-package.routes.js';
 
 import { errorHandler } from './middlewares/errorHandler.js';
+import swaggerSpecs from './config/swagger.js';
 
 const app = express();
 app.use(express.json());
+
+app.get('/api-docs/openapi/:name.json', (req, res) => {
+  const swaggerSpec = swaggerSpecs[req.params.name];
+  if (!swaggerSpec) {
+    return res.sendStatus(404);
+  }
+  return res.json(swaggerSpec);
+});
+
+app.use(
+  '/api-docs',
+  swaggerUi.serve,
+  swaggerUi.setup(undefined, {
+    explorer: true,
+    swaggerUrls: Object.entries(swaggerSpecs).map(([name, spec]) => ({
+      name: spec.tags[0].name,
+      url: `/api-docs/openapi/${name}.json`,
+    })),
+  }),
+);
 
 app.use('/api/v1/doctor', doctorRoute);
 app.use('/api/v1/auth', AuthRoutes);

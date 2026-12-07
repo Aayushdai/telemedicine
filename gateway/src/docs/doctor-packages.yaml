@@ -1,0 +1,448 @@
+openapi: 3.0.3
+info:
+  title: Telemedicine Platform Doctor Packages API
+  version: 1.0.0
+  description: Public doctor packages, doctor package management, and admin reviews.
+servers:
+  - url: /
+    description: Current gateway host
+tags:
+  - name: Doctor Packages
+    description: Public doctor packages, doctor package management, and admin reviews.
+paths:
+  /api/v1/doctor-packages:
+    get:
+      tags:
+        - Doctor Packages
+      summary: List approved doctor packages
+      parameters:
+        - $ref: '#/components/parameters/Offset'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Approved packages and pagination metadata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                sucess: true
+                message: Approved doctor packages retrieved successfully
+                data: []
+                pagination:
+                  offset: 0
+                  limit: 10
+                  total: 0
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        default:
+          $ref: '#/components/responses/UpstreamError'
+    post:
+      tags:
+        - Doctor Packages
+      summary: Create a doctor package
+      description: Requires an authenticated DOCTOR user.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DoctorPackageRequest'
+            example:
+              title: Initial consultation
+              description: A focused consultation with a doctor.
+              consultation_type: VIDEO
+              duration_minutes: 30
+              consultation_fee: 1500
+      responses:
+        '201':
+          description: Doctor package created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                sucess: true
+                message: Doctor package submitted for review
+                data: {}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        default:
+          $ref: '#/components/responses/UpstreamError'
+  /api/v1/doctor-packages/mine:
+    get:
+      tags:
+        - Doctor Packages
+      summary: Get the current doctor’s package
+      description: Requires an authenticated DOCTOR user.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Doctor package retrieved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                sucess: true
+                message: Doctor package retrieved successfully
+                data: {}
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/UpstreamError'
+    put:
+      tags:
+        - Doctor Packages
+      summary: Update the current doctor’s package
+      description: Requires an authenticated DOCTOR user.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DoctorPackageRequest'
+            example:
+              title: Initial consultation
+              description: A focused consultation with a doctor.
+              consultation_type: VIDEO
+              duration_minutes: 30
+              consultation_fee: 1500
+      responses:
+        '200':
+          description: Doctor package updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                sucess: true
+                message: Doctor package updated and submitted for review
+                data: {}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/UpstreamError'
+  /api/v1/doctor-packages/mine/deactivate:
+    patch:
+      tags:
+        - Doctor Packages
+      summary: Deactivate the current doctor’s package
+      description: Requires an authenticated DOCTOR user.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Doctor package deactivated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                sucess: true
+                message: Doctor package deactivated successfully
+                data: {}
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/UpstreamError'
+  /api/v1/doctor-packages/admin:
+    get:
+      tags:
+        - Doctor Packages
+      summary: List doctor packages for review
+      description: Requires an authenticated ADMIN user.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Offset'
+        - $ref: '#/components/parameters/Limit'
+        - name: status
+          in: query
+          description: Filter by review status.
+          schema:
+            type: string
+            enum:
+              - ALL
+              - PENDING
+              - APPROVED
+              - REJECTED
+              - INACTIVE
+            default: ALL
+      responses:
+        '200':
+          description: Packages and pagination metadata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                sucess: true
+                message: Doctor packages retrieved successfully
+                data: []
+                pagination:
+                  offset: 0
+                  limit: 10
+                  total: 0
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/UpstreamError'
+  /api/v1/doctor-packages/admin/{packageId}/review:
+    patch:
+      tags:
+        - Doctor Packages
+      summary: Approve or reject a doctor package
+      description: Requires an authenticated ADMIN user.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - status
+              properties:
+                status:
+                  type: string
+                  enum:
+                    - APPROVED
+                    - REJECTED
+                rejection_reason:
+                  type: string
+                  maxLength: 5000
+                  description: Required when status is REJECTED.
+              example:
+                status: REJECTED
+                rejection_reason: Package details need clarification.
+      responses:
+        '200':
+          description: Doctor package review completed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                sucess: true
+                message: Doctor package review completed
+                data: {}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/UpstreamError'
+components:
+  parameters:
+    Offset:
+      name: offset
+      in: query
+      description: Number of records to skip.
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    Limit:
+      name: limit
+      in: query
+      description: Maximum number of records to return (maximum 100).
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 10
+    PackageId:
+      name: packageId
+      in: path
+      required: true
+      description: Doctor package ID.
+      schema:
+        type: integer
+        minimum: 1
+  responses:
+    BadRequest:
+      description: Request is invalid or failed input validation.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            sucess: false
+            message: BAD_REQUEST
+            reason:
+              - field: body.email
+                message: Invalid email address
+    UpstreamError:
+      description: Gateway or upstream service error (including 5xx service failures and timeouts).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            sucess: false
+            message: SERVICE_UNAVAILABLE
+            reason: Upstream service is unavailable
+    Unauthorized:
+      description: Authentication is missing or invalid, or credentials were rejected.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            sucess: false
+            message: UNAUTHORIZED
+            reason: Invalid or missing token
+    Forbidden:
+      description: The authenticated user does not have permission for this operation.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            sucess: false
+            message: FORBIDDEN
+            reason: You are not authorized to access this resource
+    Conflict:
+      description: Request conflicts with an existing resource or state.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            sucess: false
+            message: CONFLICT
+            reason: Resource already exists or conflicts with current state
+    NotFound:
+      description: Requested resource was not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            sucess: false
+            message: NOT_FOUND
+            reason: Resource not found
+  schemas:
+    SuccessResponse:
+      type: object
+      required:
+        - sucess
+        - message
+      properties:
+        sucess:
+          type: boolean
+          example: true
+        message:
+          type: string
+        data:
+          description: Endpoint-specific result; omitted for operations without a data result.
+          oneOf:
+            - type: object
+              additionalProperties: true
+            - type: array
+              items: {}
+            - type: string
+            - type: number
+            - type: boolean
+        pagination:
+          type: object
+          description: Pagination metadata for list endpoints.
+          additionalProperties: true
+    DoctorPackageRequest:
+      type: object
+      required:
+        - title
+        - description
+        - consultation_type
+        - duration_minutes
+        - consultation_fee
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 150
+        description:
+          type: string
+          minLength: 1
+        consultation_type:
+          type: string
+          enum:
+            - VIDEO
+            - AUDIO
+            - CHAT
+        duration_minutes:
+          type: integer
+          minimum: 1
+        consultation_fee:
+          type: number
+          minimum: 500
+          maximum: 10000
+    ErrorResponse:
+      type: object
+      required:
+        - sucess
+        - message
+      properties:
+        sucess:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: BAD_REQUEST
+        reason:
+          description: Error detail; validation failures return field/message objects.
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: object
+                properties:
+                  field:
+                    type: string
+                    example: body.email
+                  message:
+                    type: string
+                    example: Invalid email address
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token returned by the login endpoint.
