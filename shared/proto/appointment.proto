@@ -52,12 +52,22 @@ message GetAppointmentResponse {
 
 // Get all appointments for a patient
 message GetAllAppointmentsRequest {
-    //int32 patient_id = 1;
+    int32 offset = 1;
+    int32 limit = 2;
 }
 
 message GetAllAppointmentsResponse {
-    string result =1;
+    string result = 1;
+    Pagination pagination = 2;
     //repeated AppointmentInfo appointments = 1;
+}
+
+message Pagination {
+    int32 total = 1;
+    int32 limit = 2;
+    int32 offset = 3;
+    bool hasNextPage = 4;
+    bool hasPreviousPage = 5;
 }
 
 message AppointmentInfo {

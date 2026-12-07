@@ -7,15 +7,18 @@ import {
 import { sucessResponse } from '../utils/apiResponse.js';
 import { forwardError } from '../utils/forwardError.js';
 
-export const getAllUsers = async (_req, res, next) => {
+export const getAllUsers = async (req, res, next) => {
   try {
-    const users = await getAllUsersProfile();
-    res.status(200).json({
-      message: 'Users fetched successfully',
-      users,
-    });
+    const response = await getAllUsersProfile(req.query.offset, req.query.limit);
+    return sucessResponse(
+      res,
+      200,
+      'Users fetched successfully',
+      response.users,
+      response.pagination,
+    );
   } catch (error) {
-    next(error);
+    return forwardError(error, next);
   }
 };
 
@@ -24,12 +27,9 @@ export const updateUserProfile = async (req, res, next) => {
     const userId = req.params.id;
     const updateData = req.body;
     const updatedUser = await updateUser(userId, updateData);
-    res.status(200).json({
-      message: 'User profile updated successfully',
-      user: updatedUser,
-    });
+    return sucessResponse(res, 200, 'User profile updated successfully', updatedUser);
   } catch (error) {
-    next(error);
+    return forwardError(error, next);
   }
 };
 
@@ -38,12 +38,9 @@ export const updateUserStatus = async (req, res, next) => {
     const userId = req.params.id;
     const { account_status } = req.body;
     const updatedUser = await updateStatus(userId, account_status);
-    res.status(200).json({
-      message: 'User status updated successfully',
-      user: updatedUser,
-    });
+    return sucessResponse(res, 200, 'User status updated successfully', updatedUser);
   } catch (error) {
-    next(error);
+    return forwardError(error, next);
   }
 };
 

@@ -29,6 +29,14 @@ class UserRepository {
     return await User.findAll();
   }
 
+  async findAndCountAll({ limit, offset }) {
+    return await User.findAndCountAll({
+      limit,
+      offset,
+      order: [['id', 'ASC']],
+    });
+  }
+
   async findByEmail(email) {
     return await User.findOne({ where: { email } });
   }

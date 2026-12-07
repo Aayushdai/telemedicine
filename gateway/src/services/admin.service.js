@@ -1,13 +1,13 @@
 import adminClient from '../grpc/clients/admin.client.js';
 import doctorClient from '../grpc/clients/doctor.client.js';
 
-export const getAllUsersProfile = () => {
+export const getAllUsersProfile = (offset, limit) => {
   return new Promise((resolve, reject) => {
-    adminClient.getAllUser({}, (error, response) => {
+    adminClient.getAllUser({ offset, limit }, (error, response) => {
       if (error) {
         return reject(error);
       }
-      resolve(response.users);
+      resolve(response);
     });
   });
 };
@@ -18,7 +18,7 @@ export const updateUser = (userId, updateData) => {
       if (error) {
         return reject(error);
       }
-      resolve(response);
+      resolve(response.user);
     });
   });
 };
@@ -27,7 +27,7 @@ export const updateStatus = (userId, account_status) => {
   return new Promise((resolve, reject) => {
     adminClient.updateStatus({ id: userId, account_status }, (error, response) => {
       if (error) return reject(error);
-      resolve(response);
+      resolve(response.user);
     });
   });
 };

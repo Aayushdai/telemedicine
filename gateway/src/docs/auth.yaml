@@ -1,0 +1,282 @@
+openapi: 3.0.3
+info:
+  title: Telemedicine Platform Authentication API
+  version: 1.0.0
+  description: Account registration, login, refresh, and logout.
+servers:
+  - url: /
+    description: Current gateway host
+tags:
+  - name: Authentication
+    description: Account registration, login, refresh, and logout.
+paths:
+  /api/v1/auth/register:
+    post:
+      tags:
+        - Authentication
+      summary: Register an account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - first_name
+                - last_name
+                - email
+                - password
+              properties:
+                first_name:
+                  type: string
+                  minLength: 1
+                  example: Ram
+                last_name:
+                  type: string
+                  minLength: 1
+                  example: Sharma
+                email:
+                  type: string
+                  format: email
+                  example: ram@example.com
+                phone_number:
+                  type: number
+                  example: 9800000000
+                password:
+                  type: string
+                  format: password
+                  minLength: 8
+                  maxLength: 20
+                  description: Must include uppercase and lowercase letters, a number, and a special character.
+                  example: Secret@123
+      responses:
+        '201':
+          description: Account registered.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                sucess: true
+                message: User registered successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        default:
+          $ref: '#/components/responses/UpstreamError'
+  /api/v1/auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: Log in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: ram@example.com
+                password:
+                  type: string
+                  format: password
+                  example: Secret@123
+      responses:
+        '200':
+          description: Login succeeded. The refresh token is set as an HttpOnly cookie.
+          headers:
+            Set-Cookie:
+              description: HttpOnly refreshToken cookie scoped to /api/v1/auth.
+              schema:
+                type: string
+                example: refreshToken=opaque-token; Path=/api/v1/auth; HttpOnly; SameSite=Lax
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                sucess: true
+                message: User logged in successfully
+                data:
+                  accessToken: eyJhbGciOi...
+                  user:
+                    id: 1
+                    email: ram@example.com
+                    role: PATIENT
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/UpstreamError'
+  /api/v1/auth/refresh-token:
+    post:
+      tags:
+        - Authentication
+      summary: Refresh the access token
+      description: Reads the refreshToken cookie set by login and returns a new access token.
+      security:
+        - refreshCookie: []
+      responses:
+        '200':
+          description: Access token refreshed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                sucess: true
+                message: Access token refreshed successfully
+                data:
+                  accessToken: eyJhbGciOi...
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        default:
+          $ref: '#/components/responses/UpstreamError'
+  /api/v1/auth/logout:
+    post:
+      tags:
+        - Authentication
+      summary: Log out the current user
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: User logged out and refresh cookie cleared.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                sucess: true
+                message: User logged out successfully
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        default:
+          $ref: '#/components/responses/UpstreamError'
+components:
+  responses:
+    BadRequest:
+      description: Request is invalid or failed input validation.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            sucess: false
+            message: BAD_REQUEST
+            reason:
+              - field: body.email
+                message: Invalid email address
+    Conflict:
+      description: Request conflicts with an existing resource or state.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            sucess: false
+            message: CONFLICT
+            reason: Resource already exists or conflicts with current state
+    UpstreamError:
+      description: Gateway or upstream service error (including 5xx service failures and timeouts).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            sucess: false
+            message: SERVICE_UNAVAILABLE
+            reason: Upstream service is unavailable
+    Unauthorized:
+      description: Authentication is missing or invalid, or credentials were rejected.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            sucess: false
+            message: UNAUTHORIZED
+            reason: Invalid or missing token
+    Forbidden:
+      description: The authenticated user does not have permission for this operation.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            sucess: false
+            message: FORBIDDEN
+            reason: You are not authorized to access this resource
+  schemas:
+    SuccessResponse:
+      type: object
+      required:
+        - sucess
+        - message
+      properties:
+        sucess:
+          type: boolean
+          example: true
+        message:
+          type: string
+        data:
+          description: Endpoint-specific result; omitted for operations without a data result.
+          oneOf:
+            - type: object
+              additionalProperties: true
+            - type: array
+              items: {}
+            - type: string
+            - type: number
+            - type: boolean
+        pagination:
+          type: object
+          description: Pagination metadata for list endpoints.
+          additionalProperties: true
+    ErrorResponse:
+      type: object
+      required:
+        - sucess
+        - message
+      properties:
+        sucess:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: BAD_REQUEST
+        reason:
+          description: Error detail; validation failures return field/message objects.
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: object
+                properties:
+                  field:
+                    type: string
+                    example: body.email
+                  message:
+                    type: string
+                    example: Invalid email address
+  securitySchemes:
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: refreshToken
+      description: HttpOnly refresh token cookie set by login.
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token returned by the login endpoint.

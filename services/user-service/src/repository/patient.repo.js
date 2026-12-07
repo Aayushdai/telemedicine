@@ -26,8 +26,8 @@ class PatientService {
     return await PatientProfile.destroy({ where: { user_id: patientId } });
   }
 
-  async getAllPatients() {
-    return await PatientProfile.findAll({
+  async getAllPatients({ limit, offset }) {
+    return await PatientProfile.findAndCountAll({
       include: [
         {
           model: User,
@@ -35,6 +35,10 @@ class PatientService {
           attributes: ['id', 'first_name', 'last_name', 'email', 'phone_number'],
         },
       ],
+      limit,
+      offset,
+      distinct: true,
+      order: [['id', 'ASC']],
     });
   }
   async getallPatientsByDoctorId(doctorId) {

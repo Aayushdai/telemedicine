@@ -26,7 +26,8 @@ export const getDoctorRoleApplicationsHandler = async (call, callback) => {
     return callback(null, {
       status: 200,
       message: 'GET Doctor Role Applications sucess',
-      data: JSON.stringify(response),
+      data: JSON.stringify(response.data),
+      pagination: response.pagination,
     });
   } catch (error) {
     return grpcErrorHandler(error, callback);

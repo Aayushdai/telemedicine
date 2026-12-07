@@ -19,10 +19,8 @@ import {
 
 import {
   createAppointmentHandlerGRPC,
-  getAppointmentByIdHandlerGRPC,
+  getAppointmentInfoHandlerGRPC,
   getAllAppointmentsHandlerGRPC,
-  updateAppointmentHandlerGRPC,
-  deleteAppointmentHandlerGRPC,
 } from './handlers/appointment.handler.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -65,10 +63,8 @@ grpcServer.addService(patientProto.PatientService.service, {
 // Register AppointmentService
 grpcServer.addService(appointmentProto.AppointmentService.service, {
   createAppointment: createAppointmentHandlerGRPC,
-  getAppointmentById: getAppointmentByIdHandlerGRPC,
+  getAppointmentInfo: getAppointmentInfoHandlerGRPC,
   getAllAppointments: getAllAppointmentsHandlerGRPC,
-  updateAppointment: updateAppointmentHandlerGRPC,
-  deleteAppointment: deleteAppointmentHandlerGRPC,
 });
 
 // Start gRPC server

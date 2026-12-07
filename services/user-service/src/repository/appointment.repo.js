@@ -9,8 +9,12 @@ class AppointmentRepository {
     return await Appointment.findByPk(appointmentId);
   }
 
-  async getAllAppointments() {
-    return await Appointment.findAll();
+  async getAllAppointments({ limit, offset }) {
+    return await Appointment.findAndCountAll({
+      limit,
+      offset,
+      order: [['id', 'ASC']],
+    });
   }
 
   async updateAppointment(appointmentId, updateData) {

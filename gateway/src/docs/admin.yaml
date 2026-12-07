@@ -1,0 +1,344 @@
+openapi: 3.0.3
+info:
+  title: Telemedicine Platform Admin API
+  version: 1.0.0
+  description: User management and doctor application reviews.
+servers:
+  - url: /
+    description: Current gateway host
+tags:
+  - name: Admin
+    description: User management and doctor application reviews.
+paths:
+  /api/v1/admin/users:
+    get:
+      tags:
+        - Admin
+      summary: List users
+      description: Requires an authenticated ADMIN user.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Offset'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Users and pagination metadata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                sucess: true
+                message: Users fetched successfully
+                data: []
+                pagination:
+                  offset: 0
+                  limit: 10
+                  total: 0
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/UpstreamError'
+  /api/v1/admin/users/{id}:
+    put:
+      tags:
+        - Admin
+      summary: Update a user profile
+      description: Requires an authenticated ADMIN user.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                first_name:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                last_name:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                phone_number:
+                  type: string
+                  maxLength: 20
+              example:
+                first_name: Ram
+                last_name: Sharma
+                phone_number: '+9779800000000'
+      responses:
+        '200':
+          description: User profile updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                sucess: true
+                message: User profile updated successfully
+                data: {}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/UpstreamError'
+  /api/v1/admin/users/{id}/status:
+    patch:
+      tags:
+        - Admin
+      summary: Update a user account status
+      description: Requires an authenticated ADMIN user.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - account_status
+              properties:
+                account_status:
+                  type: string
+                  enum:
+                    - ACTIVE
+                    - INACTIVE
+                    - SUSPENDED
+              example:
+                account_status: SUSPENDED
+      responses:
+        '200':
+          description: User status updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                sucess: true
+                message: User status updated successfully
+                data:
+                  account_status: SUSPENDED
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/UpstreamError'
+  /api/v1/admin/doctorRoleApplication/{applicationId}:
+    patch:
+      tags:
+        - Admin
+      summary: Review a doctor role application
+      description: Requires an authenticated ADMIN user.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ApplicationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - kyc_status
+              properties:
+                kyc_status:
+                  type: string
+                  enum:
+                    - APPROVED
+                    - REJECTED
+                rejection_reason:
+                  type: string
+                  default: ''
+              example:
+                kyc_status: REJECTED
+                rejection_reason: License could not be verified
+      responses:
+        '200':
+          description: Application review submitted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                sucess: true
+                message: Application review submitted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/UpstreamError'
+components:
+  parameters:
+    Offset:
+      name: offset
+      in: query
+      description: Number of records to skip.
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    Limit:
+      name: limit
+      in: query
+      description: Maximum number of records to return (maximum 100).
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 10
+    UserId:
+      name: id
+      in: path
+      required: true
+      description: User ID.
+      schema:
+        type: integer
+        minimum: 1
+    ApplicationId:
+      name: applicationId
+      in: path
+      required: true
+      description: Doctor application ID.
+      schema:
+        type: integer
+        minimum: 1
+  responses:
+    BadRequest:
+      description: Request is invalid or failed input validation.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            sucess: false
+            message: BAD_REQUEST
+            reason:
+              - field: body.email
+                message: Invalid email address
+    Unauthorized:
+      description: Authentication is missing or invalid, or credentials were rejected.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            sucess: false
+            message: UNAUTHORIZED
+            reason: Invalid or missing token
+    Forbidden:
+      description: The authenticated user does not have permission for this operation.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            sucess: false
+            message: FORBIDDEN
+            reason: You are not authorized to access this resource
+    UpstreamError:
+      description: Gateway or upstream service error (including 5xx service failures and timeouts).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            sucess: false
+            message: SERVICE_UNAVAILABLE
+            reason: Upstream service is unavailable
+    NotFound:
+      description: Requested resource was not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            sucess: false
+            message: NOT_FOUND
+            reason: Resource not found
+  schemas:
+    SuccessResponse:
+      type: object
+      required:
+        - sucess
+        - message
+      properties:
+        sucess:
+          type: boolean
+          example: true
+        message:
+          type: string
+        data:
+          description: Endpoint-specific result; omitted for operations without a data result.
+          oneOf:
+            - type: object
+              additionalProperties: true
+            - type: array
+              items: {}
+            - type: string
+            - type: number
+            - type: boolean
+        pagination:
+          type: object
+          description: Pagination metadata for list endpoints.
+          additionalProperties: true
+    ErrorResponse:
+      type: object
+      required:
+        - sucess
+        - message
+      properties:
+        sucess:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: BAD_REQUEST
+        reason:
+          description: Error detail; validation failures return field/message objects.
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: object
+                properties:
+                  field:
+                    type: string
+                    example: body.email
+                  message:
+                    type: string
+                    example: Invalid email address
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token returned by the login endpoint.

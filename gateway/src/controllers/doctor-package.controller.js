@@ -57,7 +57,13 @@ export const deactivateDoctorPackage = async (req, res, next) => {
 export const getDoctorPackages = async (req, res, next) => {
   try {
     const response = await getDoctorPackagesService(req.query);
-    return sucessResponse(res, response.status, response.message, parsedData(response));
+    return sucessResponse(
+      res,
+      response.status,
+      response.message,
+      parsedData(response),
+      response.pagination,
+    );
   } catch (error) {
     return forwardError(error, next);
   }
@@ -79,7 +85,13 @@ export const reviewDoctorPackage = async (req, res, next) => {
 export const getApprovedDoctorPackages = async (req, res, next) => {
   try {
     const response = await getApprovedDoctorPackagesService(req.query);
-    return sucessResponse(res, response.status, response.message, parsedData(response));
+    return sucessResponse(
+      res,
+      response.status,
+      response.message,
+      parsedData(response),
+      response.pagination,
+    );
   } catch (error) {
     return forwardError(error, next);
   }

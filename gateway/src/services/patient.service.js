@@ -36,9 +36,9 @@ export const DeletePatientProfile = (patientId) => {
   });
 };
 
-export const GetAllPatients = () => {
+export const GetAllPatients = (offset, limit) => {
   return new Promise((resolve, reject) => {
-    patientClient.getAllPatientProfile({}, (error, response) => {
+    patientClient.getAllPatientProfile({ offset, limit }, (error, response) => {
       if (error) return reject(error);
       resolve(response);
     });
