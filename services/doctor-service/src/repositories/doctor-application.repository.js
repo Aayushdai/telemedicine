@@ -22,6 +22,7 @@ export const addDoctorRole = async (doctorRoleData) => {
 
   return await DoctorApplication.create({
     ...doctorRoleData,
+    reviewed_at: new Date(),
     kyc_status: 'PENDING',
   });
 };

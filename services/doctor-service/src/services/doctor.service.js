@@ -35,9 +35,10 @@ export const getDoctorProfiles = async (userId) => {
   if (!doctorProfile) {
     throw new AppError(5, 'Doctor Profile Not found');
   }
-  const userProfile = getUserProfile(userId);
+  const userProfile = await getUserProfile(userId);
+  const patient = userProfile.patient;
   return {
-    ...userProfile,
+    ...patient,
     ...doctorProfile.toJSON(),
   };
 };
