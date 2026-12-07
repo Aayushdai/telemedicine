@@ -2,13 +2,13 @@ openapi: 3.0.3
 info:
   title: Telemedicine Platform Doctor API
   version: 1.0.0
-  description: Doctor role applications, KYC status, doctor profile, and admin application reviews.
+  description: Doctor role applications, KYC status, and doctor profile.
 servers:
   - url: /
     description: Current gateway host
 tags:
   - name: Doctor
-    description: Doctor role applications, KYC status, doctor profile, and admin application reviews.
+    description: Doctor role applications, KYC status, and doctor profile.
 paths:
   /api/v1/doctor/applyRole:
     post:
@@ -129,141 +129,6 @@ paths:
               example:
                 sucess: true
                 message: Application Request Cancel Sucessfull
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        default:
-          $ref: '#/components/responses/UpstreamError'
-  /api/v1/doctor/doctorRoleApplication:
-    get:
-      tags:
-        - Doctor
-      summary: List doctor role applications
-      description: Requires an authenticated ADMIN user. Applications are ordered newest first.
-      security:
-        - bearerAuth: []
-      parameters:
-        - $ref: '#/components/parameters/Offset'
-        - $ref: '#/components/parameters/Limit'
-        - name: kyc_status
-          in: query
-          description: Filter by application review status. ALL returns every status.
-          schema:
-            type: string
-            enum:
-              - ALL
-              - PENDING
-              - APPROVED
-              - REJECTED
-              - CANCELLED
-            default: ALL
-      responses:
-        '200':
-          description: Applications with applicant names and pagination metadata.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SuccessResponse'
-              example:
-                sucess: true
-                message: Doctor applications retrieved successfully
-                data:
-                  applications:
-                    - id: 8
-                      user_id: 7
-                      full_name: Riya Sharma
-                      qualification: MBBS, MD
-                      experience_years: 5
-                      kyc_status: PENDING
-                  pagination:
-                    total: 1
-                    limit: 10
-                    offset: 0
-                    hasNextPage: false
-                    hasPreviousPage: false
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        default:
-          $ref: '#/components/responses/UpstreamError'
-  /api/v1/doctor/doctorRoleApplication/{applicationId}:
-    get:
-      tags:
-        - Doctor
-      summary: Get a doctor role application
-      description: Requires an authenticated ADMIN user.
-      security:
-        - bearerAuth: []
-      parameters:
-        - $ref: '#/components/parameters/ApplicationId'
-      responses:
-        '200':
-          description: Doctor application retrieved.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SuccessResponse'
-              example:
-                sucess: true
-                message: Doctor application retrieved successfully
-                data: {}
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        default:
-          $ref: '#/components/responses/UpstreamError'
-    patch:
-      tags:
-        - Doctor
-      summary: Review a doctor role application
-      description: Requires an authenticated ADMIN user.
-      security:
-        - bearerAuth: []
-      parameters:
-        - $ref: '#/components/parameters/ApplicationId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - kyc_status
-              properties:
-                kyc_status:
-                  type: string
-                  enum:
-                    - APPROVED
-                    - REJECTED
-                rejection_reason:
-                  type: string
-                  default: ''
-              example:
-                kyc_status: REJECTED
-                rejection_reason: License could not be verified
-      responses:
-        '200':
-          description: Application review submitted.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SuccessResponse'
-              example:
-                sucess: true
-                message: Doctor application reviewed successfully
-        '400':
-          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':

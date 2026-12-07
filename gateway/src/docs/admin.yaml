@@ -2,20 +2,20 @@ openapi: 3.0.3
 info:
   title: Telemedicine Platform Admin API
   version: 1.0.0
-  description: User management.
+  description: User management and review of doctor applications and packages.
 servers:
   - url: /
     description: Current gateway host
 tags:
   - name: Admin
-    description: User management.
+    description: User management and review of doctor applications and packages.
 paths:
   /api/v1/admin/users:
     get:
       tags:
         - Admin
-      summary: List users
-      description: Requires an authenticated ADMIN user.
+      summary: List users with their profile fields
+      description: Admins can view user accounts and profiles but cannot edit profile data.
       security:
         - bearerAuth: []
       parameters:
@@ -23,7 +23,7 @@ paths:
         - $ref: '#/components/parameters/Limit'
       responses:
         '200':
-          description: Users and pagination metadata.
+          description: User accounts with optional profile fields and pagination metadata.
           content:
             application/json:
               schema:
@@ -45,50 +45,22 @@ paths:
         default:
           $ref: '#/components/responses/UpstreamError'
   /api/v1/admin/users/{id}:
-    put:
+    get:
       tags:
         - Admin
-      summary: Update a user profile
-      description: Requires an authenticated ADMIN user.
+      summary: Get a user and their profile
+      description: Admins can read user profiles but cannot edit profile data.
       security:
         - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/UserId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                first_name:
-                  type: string
-                  minLength: 1
-                  maxLength: 100
-                last_name:
-                  type: string
-                  minLength: 1
-                  maxLength: 100
-                phone_number:
-                  type: string
-                  maxLength: 20
-              example:
-                first_name: Ram
-                last_name: Sharma
-                phone_number: '+9779800000000'
       responses:
         '200':
-          description: User profile updated.
+          description: Aggregate user profile.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/SuccessResponse'
-              example:
-                sucess: true
-                message: User profile updated successfully
-                data: {}
-        '400':
-          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -102,7 +74,7 @@ paths:
       tags:
         - Admin
       summary: Update a user account status
-      description: Requires an authenticated ADMIN user.
+      description: Admins may suspend an account or reactivate it; INACTIVE is not an admin-settable status.
       security:
         - bearerAuth: []
       parameters:
@@ -120,10 +92,9 @@ paths:
                   type: string
                   enum:
                     - ACTIVE
-                    - INACTIVE
                     - SUSPENDED
               example:
-                account_status: SUSPENDED
+                account_status: ACTIVE
       responses:
         '200':
           description: User status updated.
@@ -136,6 +107,255 @@ paths:
                 message: User status updated successfully
                 data:
                   account_status: SUSPENDED
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/UpstreamError'
+  /api/v1/admin/user-deletion-requests:
+    get:
+      tags:
+        - Admin
+      summary: List user account deletion requests
+      description: Admins manually verify pending consultations before approving a request.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Offset'
+        - $ref: '#/components/parameters/Limit'
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [PENDING, REJECTED]
+            default: PENDING
+      responses:
+        '200':
+          description: Deletion requests and pagination metadata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/UpstreamError'
+  /api/v1/admin/user-deletion-requests/{requestId}:
+    patch:
+      tags:
+        - Admin
+      summary: Approve or reject a user deletion request
+      description: Approval permanently deletes the account, profiles, applications, availability, packages, appointments, and tokens. The request record is removed with the account.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision:
+                  type: string
+                  enum: [APPROVED, REJECTED]
+                rejection_reason:
+                  type: string
+                  maxLength: 1000
+      responses:
+        '200':
+          description: Request decision processed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        default:
+          $ref: '#/components/responses/UpstreamError'
+  /api/v1/admin/doctorRoleApplication:
+    get:
+      tags:
+        - Admin
+      summary: List doctor role applications
+      description: Applications are ordered newest first.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Offset'
+        - $ref: '#/components/parameters/Limit'
+        - name: kyc_status
+          in: query
+          description: Filter by application review status. ALL returns every status.
+          schema:
+            type: string
+            enum: [ALL, PENDING, APPROVED, REJECTED, CANCELLED]
+            default: ALL
+      responses:
+        '200':
+          description: Applications with applicant names and pagination metadata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/UpstreamError'
+  /api/v1/admin/doctorRoleApplication/{applicationId}:
+    get:
+      tags:
+        - Admin
+      summary: Get a doctor role application
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ApplicationId'
+      responses:
+        '200':
+          description: Doctor application retrieved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/UpstreamError'
+    patch:
+      tags:
+        - Admin
+      summary: Review a doctor role application
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ApplicationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kyc_status]
+              properties:
+                kyc_status:
+                  type: string
+                  enum: [APPROVED, REJECTED]
+                rejection_reason:
+                  type: string
+                  default: ''
+      responses:
+        '200':
+          description: Application review submitted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/UpstreamError'
+  /api/v1/admin/doctor-packages:
+    get:
+      tags:
+        - Admin
+      summary: List doctor packages for review
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Offset'
+        - $ref: '#/components/parameters/Limit'
+        - name: status
+          in: query
+          description: Filter by review status.
+          schema:
+            type: string
+            enum: [ALL, PENDING, APPROVED, REJECTED, INACTIVE]
+            default: ALL
+      responses:
+        '200':
+          description: Packages and pagination metadata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/UpstreamError'
+  /api/v1/admin/doctor-packages/{packageId}/review:
+    patch:
+      tags:
+        - Admin
+      summary: Approve or reject a doctor package
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [APPROVED, REJECTED]
+                rejection_reason:
+                  type: string
+                  maxLength: 5000
+                  description: Required when status is REJECTED.
+      responses:
+        '200':
+          description: Doctor package review completed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -178,6 +398,22 @@ components:
       in: path
       required: true
       description: Doctor application ID.
+      schema:
+        type: integer
+        minimum: 1
+    PackageId:
+      name: packageId
+      in: path
+      required: true
+      description: Doctor package ID.
+      schema:
+        type: integer
+        minimum: 1
+    DeletionRequestId:
+      name: requestId
+      in: path
+      required: true
+      description: Account deletion request ID.
       schema:
         type: integer
         minimum: 1
@@ -234,6 +470,16 @@ components:
             sucess: false
             message: NOT_FOUND
             reason: Resource not found
+    Conflict:
+      description: Deletion request has already been reviewed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            sucess: false
+            message: CONFLICT
+            reason: Account deletion request has already been reviewed
   schemas:
     SuccessResponse:
       type: object

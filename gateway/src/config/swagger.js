@@ -8,7 +8,7 @@ const swaggerFiles = {
   auth: 'auth.yaml',
   doctor: 'doctor.yaml',
   'doctor-packages': 'doctor-packages.yaml',
-  patient: 'patient.yaml',
+  user: 'user.yaml',
   specializations: 'specializations.yaml',
 };
 

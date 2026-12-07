@@ -11,11 +11,11 @@ import {
   getDoctorProfileHandler,
   getAllDoctorApplicationHandler,
   getDoctorApplicationByIDHandler,
+  reviewDoctorApplicationHandler,
 } from './handlers/doctor.handler.js';
 
 // Admin handlers
 import {
-  reviewDoctorApplicationHandler,
   getSpecializationsHandler,
   addSpecializationHandler,
   updateSpecializationHandler,

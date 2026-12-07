@@ -97,7 +97,7 @@ export const UpdateReviewedApplicaion = async (req, res, next) => {
   try {
     const response = await reviewDoctorApplication({
       applicationId: Number(req.params.applicationId),
-      userId: req.user.userId,
+      user_id: req.user.userId,
       ...req.body,
     });
 

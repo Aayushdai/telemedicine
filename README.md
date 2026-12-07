@@ -32,14 +32,14 @@ Backend-first telemedicine platform connecting patients with doctors for online 
 | `User` model and migrations | Implemented | `is_email_verified` is now a BOOLEAN and `account_status` is a separate ENUM (migration `20261119094000`). The migration chain was repaired and verified from an empty database (4.1.7). |
 | `Role` and `UserRole` models and migrations | Implemented | `roles` and `user_roles` tables, with a unique (`user_id`, `role_id`) index. |
 | Initial role seeder | Implemented | Seeds `PATIENT`, `DOCTOR` and `ADMIN`. `tests/testRoles.js` lists the seeded roles. |
-| `PatientProfile`, `DoctorProfile` and `Specialization` models and migrations | Implemented and tested | Models now match the migrations; `testDatabaseSchema.js` passes (4.1.7). |
+| `UserProfile`, `DoctorProfile` and `Specialization` models and migrations | Implemented and tested | User profiles map to the existing `patient_profiles` table; models match the migrations. |
 | Model associations (`models/index.js`) | Tested | `tests/testModels.js` prints the associations. `tests/testDatabaseSchema.js` checks model columns against the database. |
-| User repository | Implemented and tested | Imports models through `models/index.js`. Covers user CRUD, role lookup and assignment, and create/find/update for patient and doctor profiles. Every method takes an optional `transaction`. The latest changes are not committed yet on `Aayush`. |
-| User registration | Implemented and tested | Checks for a duplicate email and hashes with bcrypt (12 rounds). It does **not** assign the `PATIENT` role or create a `PatientProfile` yet. |
+| User repository | Implemented and tested | Imports models through `models/index.js` and supports account operations plus create/find/update for user profiles. |
+| User registration | Implemented and tested | Checks for a duplicate email and hashes with bcrypt (12 rounds). It does **not** assign the `PATIENT` role or create a `UserProfile` yet. |
 | User login | Implemented and tested | Compares the bcrypt hash and signs a JWT with `id` and `email`. An unknown email and a wrong password return the same error. Roles are not in the token yet. |
 | JWT authentication middleware | Implemented and tested | Single copy in `src/middleware/auth.middleware.js`. |
 | Authentication middleware tests | Tested | `tests/testAuthMiddleware.js`: valid token → 200, invalid token → 401, missing token → 401. |
-| Get profile | Implemented (service and controller) | `userService.getProfile` returns the user without the password, plus `patient_profile` and `doctor_profile` (`null` if the user has none). `UserController.getProfile` reads `req.user.id`. No route is connected yet. |
+| Get profile | Implemented | `getUserProfile` returns account fields and optional `UserProfile` fields without the password. `GET /api/v1/user/profile` reads the authenticated user's ID. |
 | Update profile | In progress | `userService.updateProfile` only has the transaction skeleton. |
 | Role-based authorization | Not started | Next task: `authorizeRoles()` middleware using `user_roles`. |
 | Email verification | Not started | The `is_email_verified` column exists. The token workflow is still pending. |
@@ -219,7 +219,7 @@ Index: `user_roles_user_id_role_id_unique`, unique on (`user_id`, `role_id`).
 
 **Proposed, not implemented:** `assigned_by` (nullable FK → `users.id`) and `assigned_at` (`DATE`) for auditing role assignments. Also decide whether removing a role needs a history table.
 
-#### 4.1.4 `PatientProfile` — table: `patient_profiles` · model `PatientProfile.js` · migration `20261119112000`
+#### 4.1.4 `UserProfile` — table: `patient_profiles` · model `UserProfile.js` · migration `20261119112000`
 
 | Attribute | Type | Constraints / purpose |
 |---|---|---|
@@ -575,7 +575,7 @@ Do not assume a Nepal medicine API or provider until one is selected and verifie
 
 | Relationship | Cardinality | Implementation | Status |
 |---|---|---|---|
-| User — PatientProfile | One-to-zero/one | `patient_profiles.user_id` unique FK; `User.hasOne(PatientProfile, as: "patientProfile")` | Implemented |
+| User — UserProfile | One-to-zero/one | `patient_profiles.user_id` unique FK; `User.hasOne(UserProfile, as: "userProfile")` | Implemented |
 | User — DoctorProfile | One-to-zero/one | `doctor_profiles.user_id` unique FK; `User.hasOne(DoctorProfile, as: "doctorProfile")` | Implemented |
 | User — DoctorProfile (approver) | One-to-many | `doctor_profiles.approved_by`; `as: "approvedDoctorProfiles"` / `"approver"` | Implemented |
 | User — Role | Many-to-many | Through `user_roles`; `as: "roles"` / `"users"` | Implemented |
@@ -584,13 +584,13 @@ Do not assume a Nepal medicine API or provider until one is selected and verifie
 | Specialization — DoctorProfile | One-to-many | `doctor_profiles.specialization_id`; `as: "doctors"` / `"specialization"` | Implemented (could change to many-to-many, see 4.2) |
 | DoctorProfile — DoctorKycDocument | One-to-many | `doctor_kyc_documents.doctor_profile_id` | Proposed |
 | DoctorProfile — DoctorAvailability | One-to-many | `doctor_availabilities.doctor_profile_id` | Proposed |
-| PatientProfile — Appointment | One-to-many | `appointments.patient_profile_id` | Proposed |
+| UserProfile — Appointment | One-to-many | `appointments.patient_profile_id` | Proposed |
 | DoctorProfile — Appointment | One-to-many | `appointments.doctor_profile_id` | Proposed |
 | Appointment — Payment | One-to-many | Allows payment attempts; confirm business rule | Proposed |
 | Appointment — Consultation | One-to-zero/one | `consultations.appointment_id` unique | Proposed |
 | Consultation — Prescription | One-to-many | `prescriptions.consultation_id` | Proposed |
 | Prescription — PrescriptionItem | One-to-many | `prescription_items.prescription_id` | Proposed |
-| PatientProfile — MedicalHistory | One-to-many | `medical_histories.patient_profile_id` | Proposed |
+| UserProfile — MedicalHistory | One-to-many | `medical_histories.patient_profile_id` | Proposed |
 | Appointment — Review | One-to-zero/one | `reviews.appointment_id` unique | Proposed |
 | Conversation — Message | One-to-many | `messages.conversation_id` | Proposed |
 | Conversation — User | Many-to-many | Through `conversation_participants` | Proposed |
@@ -720,7 +720,7 @@ Resolved:
 
 Still open:
 
-1. Decide whether every new account gets the `PATIENT` role, and whether it also gets a `PatientProfile` automatically, in the same transaction.
+1. Decide whether every new account gets the `PATIENT` role, and whether it also gets a `UserProfile` automatically, in the same transaction.
 2. Decide whether a user can hold both the `PATIENT` and `DOCTOR` roles at the same time.
 3. Decide whether a doctor has one specialization (current `specialization_id`) or many (`doctor_specializations` join table).
 4. Decide whether `user_roles` needs `assigned_by` and `assigned_at` for auditing.
@@ -739,7 +739,7 @@ Do not create migrations for proposed fields until the project team has reviewed
 ## 9. Immediate next actions
 
 1. Each developer runs `npm run db:migrate` to apply `20261119120000-restrict-doctor-profile-user-delete.cjs`.
-2. Registration: inside one transaction, create the user, assign the `PATIENT` role and create a `PatientProfile` (after decision 1).
+2. Registration: inside one transaction, create the user, assign the `PATIENT` role and create a `UserProfile` (after decision 1).
 3. Implement `authorizeRoles()` middleware: load roles from `user_roles`, or add them to the JWT and re-check them for sensitive actions.
 4. Finish `updateProfile` and connect the HTTP server, routes and controllers (`GET`/`PUT` profile, register, login).
 5. Add a specializations seeder.

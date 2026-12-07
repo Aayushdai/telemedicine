@@ -4,8 +4,8 @@ class UserRepository {
     return await User.create(userData);
   }
 
-  async findById(userId) {
-    return await User.findByPk(userId);
+  async findById(userId, options = {}) {
+    return await User.findByPk(userId, options);
   }
 
   async findAll() {

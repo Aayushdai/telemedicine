@@ -1,8 +1,8 @@
 import { DataTypes } from 'sequelize';
 import sequelize from '../../../../shared/config/database.js';
 
-const PatientProfile = sequelize.define(
-  'PatientProfile',
+const UserProfile = sequelize.define(
+  'UserProfile',
   {
     id: {
       type: DataTypes.INTEGER,
@@ -39,4 +39,4 @@ const PatientProfile = sequelize.define(
     underscored: true,
   },
 );
-export default PatientProfile;
+export default UserProfile;

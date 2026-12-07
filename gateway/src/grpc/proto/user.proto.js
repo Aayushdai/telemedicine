@@ -5,8 +5,8 @@ import { loadProto } from '../../../../shared/grpc/proto-loader.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PROTO_PATH = path.resolve(__dirname, '../../../../shared/proto/admin.proto');
+const PROTO_PATH = path.resolve(__dirname, '../../../../shared/proto/user.proto');
 
-const adminProto = loadProto(PROTO_PATH);
+const userProto = loadProto(PROTO_PATH);
 
-export default adminProto.Admin;
+export default userProto.User;

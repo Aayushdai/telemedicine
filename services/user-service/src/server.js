@@ -1,16 +1,16 @@
 import './config/env.js';
-import { startAdminGrpcServer } from './grpc/server.js';
+import { startUserGrpcServer } from './grpc/server.js';
 import sequelize from '../../../shared/config/database.js';
 
 const startServer = async () => {
   try {
     await sequelize.authenticate();
 
-    console.log('Admin Service database connected');
+    console.log('User Service database connected');
 
-    startAdminGrpcServer();
+    startUserGrpcServer();
   } catch (error) {
-    console.error('Failed to start Admin Service:', error);
+    console.error('Failed to start User Service:', error);
     process.exit(1);
   }
 };

@@ -1,13 +1,16 @@
 import { Op } from 'sequelize';
-import { PatientProfile, User } from '../models/index.js';
+import { User, UserProfile } from '../models/index.js';
 
 class UserRepository {
   async create(userData) {
     return await User.create(userData);
   }
 
-  async findById(userId) {
-    return await User.findByPk(userId);
+  async findById(userId, options = {}) {
+    return await User.findByPk(userId, {
+      ...options,
+      include: [{ model: UserProfile, as: 'userProfile', required: false }],
+    });
   }
 
   async findUserInfoByIds(userIds) {
@@ -16,8 +19,8 @@ class UserRepository {
       attributes: ['id', 'first_name', 'last_name'],
       include: [
         {
-          model: PatientProfile,
-          as: 'patientProfile',
+          model: UserProfile,
+          as: 'userProfile',
           attributes: ['gender'],
           required: false,
         },
@@ -29,11 +32,14 @@ class UserRepository {
     return await User.findAll();
   }
 
-  async findAndCountAll({ limit, offset }) {
+  async findAndCountAll({ limit, offset }, options = {}) {
     return await User.findAndCountAll({
+      ...options,
+      include: [{ model: UserProfile, as: 'userProfile', required: false }],
       limit,
       offset,
       order: [['id', 'ASC']],
+      distinct: true,
     });
   }
 
@@ -41,22 +47,36 @@ class UserRepository {
     return await User.findOne({ where: { email } });
   }
 
-  async update(userId, updateData) {
-    const [updatedRowsCount] = await User.update(updateData, {
-      where: { id: userId },
-    });
-    return updatedRowsCount > 0 ? this.findById(userId) : null;
+  async update(userId, updateData, options = {}) {
+    const user = await User.findByPk(userId, options);
+    if (!user) {
+      return null;
+    }
+    await user.update(updateData, options);
+    return this.findById(userId, options);
   }
 
-  async updateStatus(userId, status) {
-    return this.update(userId, { account_status: status });
+  async updateUserProfile(userId, accountData, profileData, transaction) {
+    if (Object.keys(accountData).length) {
+      await User.update(accountData, { where: { id: userId }, transaction });
+    }
+
+    if (Object.keys(profileData).length) {
+      const [profile, created] = await UserProfile.findOrCreate({
+        where: { user_id: userId },
+        defaults: profileData,
+        transaction,
+      });
+      if (!created) {
+        await profile.update(profileData, { transaction });
+      }
+    }
+
+    return this.findById(userId, { transaction });
   }
 
-  async delete(userId) {
-    const deletedRowsCount = await User.destroy({
-      where: { id: userId },
-    });
-    return deletedRowsCount > 0;
+  async createUserProfile(userId, profileData, transaction) {
+    return UserProfile.create({ user_id: userId, ...profileData }, { transaction });
   }
 }
 export default new UserRepository();

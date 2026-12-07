@@ -3,12 +3,11 @@ import {
   getDoctorRoleApplication,
   cancelApplication,
   getDoctorProfiles,
-} from '../../services/doctor.service.js';
-import { grpcErrorHandler } from '../../../../../shared/utils/grpcErrorHandler.js';
-import {
   getAllDoctorApplications as getAllDoctorApplicationsService,
   getDoctorApplicationByIDService,
-} from '../../services/admin.service.js';
+  reviewDoctorApplicationService,
+} from '../../services/doctor.service.js';
+import { grpcErrorHandler } from '../../../../../shared/utils/grpcErrorHandler.js';
 
 export const applyDoctorRoleHandler = async (call, callback) => {
   try {
@@ -93,6 +92,18 @@ export const getDoctorApplicationByIDHandler = async (call, callback) => {
       status: '200',
       message: 'Doctor application retrieved successfully',
       application: response.toJSON(),
+    });
+  } catch (error) {
+    return grpcErrorHandler(error, callback);
+  }
+};
+
+export const reviewDoctorApplicationHandler = async (call, callback) => {
+  try {
+    const response = await reviewDoctorApplicationService(call.request);
+    return callback(null, {
+      status: 200,
+      message: response,
     });
   } catch (error) {
     return grpcErrorHandler(error, callback);

@@ -1,11 +1,11 @@
 {
   "name": "user-service",
   "version": "1.0.0",
-  "description": "Manages patient profiles, personal information and user account details.",
+  "description": "Manages user profiles, account details and deletion requests.",
   "type": "module",
   "main": "src/server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test --experimental-test-module-mocks \"src/tests/**/*.test.js\"",
     "dev": "nodemon src/server.js",
     "start": "node src/server.js"
   },
