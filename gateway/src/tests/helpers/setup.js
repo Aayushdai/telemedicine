@@ -20,6 +20,7 @@ export const clients = {
   admin: {},
   doctor: {},
   patient: {},
+  appointment: {},
 };
 
 for (const name of Object.keys(clients)) {

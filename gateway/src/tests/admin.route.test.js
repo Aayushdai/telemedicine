@@ -53,7 +53,7 @@ for (const { method, path } of adminRoutes) {
       const res = await request(app)[method](path).set('Authorization', expiredBearer(ADMIN));
 
       assert.equal(res.status, 401);
-      assert.equal(res.body.reason, 'Token Expired');
+      assert.equal(res.body.reason.name, 'TokenExpiredError');
     });
 
     for (const role of ['PATIENT', 'DOCTOR']) {
@@ -61,7 +61,7 @@ for (const { method, path } of adminRoutes) {
         const res = await request(app)[method](path).set('Authorization', bearer({ role }));
 
         assert.equal(res.status, 403);
-        assert.equal(res.body.message, 'You are not authorized to access this resource');
+        assert.equal(res.body.message, 'FORBIDDEN');
       });
     }
   });
@@ -73,31 +73,54 @@ describe('GET /api/v1/admin/users', () => {
       { id: 1, email: 'a@example.com' },
       { id: 2, email: 'b@example.com' },
     ];
-    clients.admin.getAllUser = grpcReply({ users });
+    const pagination = { total: 2, offset: 0, limit: 10 };
+    clients.admin.getAllUser = grpcReply({ users, pagination });
 
     const res = await request(app).get('/api/v1/admin/users').set('Authorization', bearer(ADMIN));
 
     assert.equal(res.status, 200);
     assert.equal(res.body.message, 'Users fetched successfully');
-    assert.deepEqual(res.body.users, users);
-    assert.deepEqual(requestOf(clients.admin.getAllUser), {});
+    assert.deepEqual(res.body.data, users);
+    assert.deepEqual(res.body.pagination, pagination);
+    assert.deepEqual(requestOf(clients.admin.getAllUser), { offset: 0, limit: 10 });
   });
 
-  it('returns 500 when admin-service fails', async () => {
+  it('passes offset and limit from the query string', async () => {
+    clients.admin.getAllUser = grpcReply({ users: [] });
+
+    await request(app)
+      .get('/api/v1/admin/users?offset=20&limit=5')
+      .set('Authorization', bearer(ADMIN));
+
+    assert.deepEqual(requestOf(clients.admin.getAllUser), { offset: 20, limit: 5 });
+  });
+
+  it('returns 400 when limit is over 100', async () => {
+    clients.admin.getAllUser = grpcReply({ users: [] });
+
+    const res = await request(app)
+      .get('/api/v1/admin/users?limit=101')
+      .set('Authorization', bearer(ADMIN));
+
+    assert.equal(res.status, 400);
+    assert.equal(clients.admin.getAllUser.mock.callCount(), 0);
+  });
+
+  it('returns 503 when admin-service is unavailable', async () => {
     clients.admin.getAllUser = grpcFail(grpcError(14, 'Service unavailable'));
 
     const res = await request(app).get('/api/v1/admin/users').set('Authorization', bearer(ADMIN));
 
-    assert.equal(res.status, 500);
+    assert.equal(res.status, 503);
     assert.equal(res.body.sucess, false);
-    assert.match(res.body.reason, /Service unavailable/);
+    assert.equal(res.body.reason, 'Service unavailable');
   });
 });
 
 describe('PUT /api/v1/admin/users/:id', () => {
   it('returns 200 and sends the body plus the URL id to admin-service', async () => {
-    const updated = { id: '5', first_name: 'Hari' };
-    clients.admin.updateUser = grpcReply(updated);
+    const updated = { id: 5, first_name: 'Hari' };
+    clients.admin.updateUser = grpcReply({ user: updated });
 
     const res = await request(app)
       .put('/api/v1/admin/users/5')
@@ -106,22 +129,34 @@ describe('PUT /api/v1/admin/users/:id', () => {
 
     assert.equal(res.status, 200);
     assert.equal(res.body.message, 'User profile updated successfully');
-    assert.deepEqual(res.body.user, updated);
-    assert.deepEqual(requestOf(clients.admin.updateUser), { first_name: 'Hari', id: '5' });
+    assert.deepEqual(res.body.data, updated);
+    assert.deepEqual(requestOf(clients.admin.updateUser), { first_name: 'Hari', id: 5 });
   });
 
   it('uses the URL id even if the body contains a different id', async () => {
-    clients.admin.updateUser = grpcReply({});
+    clients.admin.updateUser = grpcReply({ user: {} });
 
     await request(app)
       .put('/api/v1/admin/users/5')
       .set('Authorization', bearer(ADMIN))
       .send({ id: '999', first_name: 'Hari' });
 
-    assert.equal(requestOf(clients.admin.updateUser).id, '5');
+    assert.equal(requestOf(clients.admin.updateUser).id, 5);
   });
 
-  it('returns 500 when admin-service fails', async () => {
+  it('returns 400 for a non-numeric id', async () => {
+    clients.admin.updateUser = grpcReply({ user: {} });
+
+    const res = await request(app)
+      .put('/api/v1/admin/users/abc')
+      .set('Authorization', bearer(ADMIN))
+      .send({ first_name: 'Hari' });
+
+    assert.equal(res.status, 400);
+    assert.equal(clients.admin.updateUser.mock.callCount(), 0);
+  });
+
+  it('returns 404 when admin-service cannot find the user', async () => {
     clients.admin.updateUser = grpcFail(grpcError(5, 'User not found'));
 
     const res = await request(app)
@@ -129,15 +164,15 @@ describe('PUT /api/v1/admin/users/:id', () => {
       .set('Authorization', bearer(ADMIN))
       .send({ first_name: 'Hari' });
 
-    assert.equal(res.status, 500);
-    assert.match(res.body.reason, /User not found/);
+    assert.equal(res.status, 404);
+    assert.equal(res.body.reason, 'User not found');
   });
 });
 
 describe('PATCH /api/v1/admin/users/:id/status', () => {
   it('returns 200 and sends only id and account_status to admin-service', async () => {
-    const updated = { id: '5', account_status: 'SUSPENDED' };
-    clients.admin.updateStatus = grpcReply(updated);
+    const updated = { id: 5, account_status: 'SUSPENDED' };
+    clients.admin.updateStatus = grpcReply({ user: updated });
 
     const res = await request(app)
       .patch('/api/v1/admin/users/5/status')
@@ -146,22 +181,35 @@ describe('PATCH /api/v1/admin/users/:id/status', () => {
 
     assert.equal(res.status, 200);
     assert.equal(res.body.message, 'User status updated successfully');
-    assert.deepEqual(res.body.user, updated);
+    assert.deepEqual(res.body.data, updated);
     assert.deepEqual(requestOf(clients.admin.updateStatus), {
-      id: '5',
+      id: 5,
       account_status: 'SUSPENDED',
     });
   });
 
-  it('returns 500 when admin-service fails', async () => {
-    clients.admin.updateStatus = grpcFail(grpcError(3, 'Invalid status'));
+  it('returns 400 for an unknown account_status without calling admin-service', async () => {
+    clients.admin.updateStatus = grpcReply({ user: {} });
 
     const res = await request(app)
       .patch('/api/v1/admin/users/5/status')
       .set('Authorization', bearer(ADMIN))
       .send({ account_status: 'NOPE' });
 
-    assert.equal(res.status, 500);
-    assert.match(res.body.reason, /Invalid status/);
+    assert.equal(res.status, 400);
+    assert.equal(res.body.reason[0].field, 'body.account_status');
+    assert.equal(clients.admin.updateStatus.mock.callCount(), 0);
+  });
+
+  it('returns 404 when admin-service cannot find the user', async () => {
+    clients.admin.updateStatus = grpcFail(grpcError(5, 'User not found'));
+
+    const res = await request(app)
+      .patch('/api/v1/admin/users/5/status')
+      .set('Authorization', bearer(ADMIN))
+      .send({ account_status: 'ACTIVE' });
+
+    assert.equal(res.status, 404);
+    assert.equal(res.body.reason, 'User not found');
   });
 });
