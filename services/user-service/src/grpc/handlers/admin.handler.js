@@ -1,4 +1,10 @@
-import { getAllUsers, updateUserProfile, updateUserStatus } from '../../services/User.service.js';
+import {
+  getAllUsers,
+  getUserById,
+  updateUserProfile,
+  updateUserStatus,
+} from '../../services/User.service.js';
+
 import { grpcErrorHandler } from '../../../../../shared/utils/grpcErrorHandler.js';
 
 // Fetch all users
@@ -10,6 +16,19 @@ export const getAllUserHandler = async (call, callback) => {
       users: response.data,
       pagination: response.pagination,
     });
+  } catch (error) {
+    return grpcErrorHandler(error, callback);
+  }
+};
+
+// Fetch user by ID
+export const getUserByIdHandler = async (call, callback) => {
+  try {
+    const { id } = call.request;
+
+    const user = await getUserById(id);
+
+    return callback(null, { user });
   } catch (error) {
     return grpcErrorHandler(error, callback);
   }

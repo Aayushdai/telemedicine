@@ -21,8 +21,12 @@ const ADMIN = { userId: 99, role: 'ADMIN' };
 // Every admin route must reject missing/invalid tokens and non-admin roles.
 const adminRoutes = [
   { method: 'get', path: '/api/v1/admin/users' },
+  { method: 'get', path: '/api/v1/admin/users/5' },
   { method: 'put', path: '/api/v1/admin/users/5' },
   { method: 'patch', path: '/api/v1/admin/users/5/status' },
+  { method: 'get', path: '/api/v1/admin/doctorRoleApplication' },
+  { method: 'get', path: '/api/v1/admin/doctorRoleApplication/8' },
+  { method: 'patch', path: '/api/v1/admin/doctorRoleApplication/8' },
 ];
 
 for (const { method, path } of adminRoutes) {
@@ -53,7 +57,7 @@ for (const { method, path } of adminRoutes) {
       const res = await request(app)[method](path).set('Authorization', expiredBearer(ADMIN));
 
       assert.equal(res.status, 401);
-      assert.equal(res.body.reason, 'Token Expired');
+      assert.equal(res.body.reason.name, 'TokenExpiredError');
     });
 
     for (const role of ['PATIENT', 'DOCTOR']) {
@@ -61,7 +65,7 @@ for (const { method, path } of adminRoutes) {
         const res = await request(app)[method](path).set('Authorization', bearer({ role }));
 
         assert.equal(res.status, 403);
-        assert.equal(res.body.message, 'You are not authorized to access this resource');
+        assert.equal(res.body.message, 'FORBIDDEN');
       });
     }
   });
@@ -73,31 +77,87 @@ describe('GET /api/v1/admin/users', () => {
       { id: 1, email: 'a@example.com' },
       { id: 2, email: 'b@example.com' },
     ];
-    clients.admin.getAllUser = grpcReply({ users });
+    const reply = { users, pagination: { total: 2, offset: 0, limit: 10 } };
+    clients.admin.getAllUser = grpcReply(reply);
 
     const res = await request(app).get('/api/v1/admin/users').set('Authorization', bearer(ADMIN));
 
     assert.equal(res.status, 200);
-    assert.equal(res.body.message, 'Users fetched successfully');
-    assert.deepEqual(res.body.users, users);
-    assert.deepEqual(requestOf(clients.admin.getAllUser), {});
+    assert.equal(res.body.message, 'Users retrieved successfully');
+    assert.deepEqual(res.body.data, reply);
+    assert.deepEqual(requestOf(clients.admin.getAllUser), { offset: 0, limit: 10 });
   });
 
-  it('returns 500 when admin-service fails', async () => {
+  it('passes offset and limit from the query string', async () => {
+    clients.admin.getAllUser = grpcReply({ users: [] });
+
+    await request(app)
+      .get('/api/v1/admin/users?offset=20&limit=5')
+      .set('Authorization', bearer(ADMIN));
+
+    assert.deepEqual(requestOf(clients.admin.getAllUser), { offset: 20, limit: 5 });
+  });
+
+  it('returns 400 when limit is over 100', async () => {
+    clients.admin.getAllUser = grpcReply({ users: [] });
+
+    const res = await request(app)
+      .get('/api/v1/admin/users?limit=101')
+      .set('Authorization', bearer(ADMIN));
+
+    assert.equal(res.status, 400);
+    assert.equal(clients.admin.getAllUser.mock.callCount(), 0);
+  });
+
+  it('returns 503 when admin-service is unavailable', async () => {
     clients.admin.getAllUser = grpcFail(grpcError(14, 'Service unavailable'));
 
     const res = await request(app).get('/api/v1/admin/users').set('Authorization', bearer(ADMIN));
 
-    assert.equal(res.status, 500);
+    assert.equal(res.status, 503);
     assert.equal(res.body.sucess, false);
-    assert.match(res.body.reason, /Service unavailable/);
+    assert.equal(res.body.reason, 'Service unavailable');
+  });
+});
+
+describe('GET /api/v1/admin/users/:id', () => {
+  it('returns 200 with the user and sends the numeric id to admin-service', async () => {
+    const user = { id: 5, email: 'a@example.com' };
+    clients.admin.getUserById = grpcReply(user);
+
+    const res = await request(app).get('/api/v1/admin/users/5').set('Authorization', bearer(ADMIN));
+
+    assert.equal(res.status, 200);
+    assert.equal(res.body.message, 'User retrieved successfully');
+    assert.deepEqual(res.body.data, user);
+    assert.deepEqual(requestOf(clients.admin.getUserById), { id: 5 });
+  });
+
+  it('returns 400 for a non-numeric id', async () => {
+    clients.admin.getUserById = grpcReply({});
+
+    const res = await request(app)
+      .get('/api/v1/admin/users/abc')
+      .set('Authorization', bearer(ADMIN));
+
+    assert.equal(res.status, 400);
+    assert.equal(clients.admin.getUserById.mock.callCount(), 0);
+  });
+
+  it('returns 404 when admin-service cannot find the user', async () => {
+    clients.admin.getUserById = grpcFail(grpcError(5, 'User not found'));
+
+    const res = await request(app).get('/api/v1/admin/users/5').set('Authorization', bearer(ADMIN));
+
+    assert.equal(res.status, 404);
+    assert.equal(res.body.reason, 'User not found');
   });
 });
 
 describe('PUT /api/v1/admin/users/:id', () => {
   it('returns 200 and sends the body plus the URL id to admin-service', async () => {
-    const updated = { id: '5', first_name: 'Hari' };
-    clients.admin.updateUser = grpcReply(updated);
+    const updated = { id: 5, first_name: 'Hari' };
+    clients.admin.updateUser = grpcReply({ user: updated });
 
     const res = await request(app)
       .put('/api/v1/admin/users/5')
@@ -105,23 +165,35 @@ describe('PUT /api/v1/admin/users/:id', () => {
       .send({ first_name: 'Hari' });
 
     assert.equal(res.status, 200);
-    assert.equal(res.body.message, 'User profile updated successfully');
-    assert.deepEqual(res.body.user, updated);
-    assert.deepEqual(requestOf(clients.admin.updateUser), { first_name: 'Hari', id: '5' });
+    assert.equal(res.body.message, 'User updated successfully');
+    assert.deepEqual(res.body.data, updated);
+    assert.deepEqual(requestOf(clients.admin.updateUser), { first_name: 'Hari', id: 5 });
   });
 
   it('uses the URL id even if the body contains a different id', async () => {
-    clients.admin.updateUser = grpcReply({});
+    clients.admin.updateUser = grpcReply({ user: {} });
 
     await request(app)
       .put('/api/v1/admin/users/5')
       .set('Authorization', bearer(ADMIN))
       .send({ id: '999', first_name: 'Hari' });
 
-    assert.equal(requestOf(clients.admin.updateUser).id, '5');
+    assert.equal(requestOf(clients.admin.updateUser).id, 5);
   });
 
-  it('returns 500 when admin-service fails', async () => {
+  it('returns 400 for a non-numeric id', async () => {
+    clients.admin.updateUser = grpcReply({ user: {} });
+
+    const res = await request(app)
+      .put('/api/v1/admin/users/abc')
+      .set('Authorization', bearer(ADMIN))
+      .send({ first_name: 'Hari' });
+
+    assert.equal(res.status, 400);
+    assert.equal(clients.admin.updateUser.mock.callCount(), 0);
+  });
+
+  it('returns 404 when admin-service cannot find the user', async () => {
     clients.admin.updateUser = grpcFail(grpcError(5, 'User not found'));
 
     const res = await request(app)
@@ -129,15 +201,15 @@ describe('PUT /api/v1/admin/users/:id', () => {
       .set('Authorization', bearer(ADMIN))
       .send({ first_name: 'Hari' });
 
-    assert.equal(res.status, 500);
-    assert.match(res.body.reason, /User not found/);
+    assert.equal(res.status, 404);
+    assert.equal(res.body.reason, 'User not found');
   });
 });
 
 describe('PATCH /api/v1/admin/users/:id/status', () => {
   it('returns 200 and sends only id and account_status to admin-service', async () => {
-    const updated = { id: '5', account_status: 'SUSPENDED' };
-    clients.admin.updateStatus = grpcReply(updated);
+    const updated = { id: 5, account_status: 'SUSPENDED' };
+    clients.admin.updateStatus = grpcReply({ user: updated });
 
     const res = await request(app)
       .patch('/api/v1/admin/users/5/status')
@@ -146,22 +218,174 @@ describe('PATCH /api/v1/admin/users/:id/status', () => {
 
     assert.equal(res.status, 200);
     assert.equal(res.body.message, 'User status updated successfully');
-    assert.deepEqual(res.body.user, updated);
+    assert.deepEqual(res.body.data, updated);
     assert.deepEqual(requestOf(clients.admin.updateStatus), {
-      id: '5',
+      id: 5,
       account_status: 'SUSPENDED',
     });
   });
 
-  it('returns 500 when admin-service fails', async () => {
-    clients.admin.updateStatus = grpcFail(grpcError(3, 'Invalid status'));
+  it('returns 400 for an unknown account_status without calling admin-service', async () => {
+    clients.admin.updateStatus = grpcReply({ user: {} });
 
     const res = await request(app)
       .patch('/api/v1/admin/users/5/status')
       .set('Authorization', bearer(ADMIN))
       .send({ account_status: 'NOPE' });
 
-    assert.equal(res.status, 500);
-    assert.match(res.body.reason, /Invalid status/);
+    assert.equal(res.status, 400);
+    assert.equal(res.body.reason[0].field, 'body.account_status');
+    assert.equal(clients.admin.updateStatus.mock.callCount(), 0);
+  });
+
+  it('returns 404 when admin-service cannot find the user', async () => {
+    clients.admin.updateStatus = grpcFail(grpcError(5, 'User not found'));
+
+    const res = await request(app)
+      .patch('/api/v1/admin/users/5/status')
+      .set('Authorization', bearer(ADMIN))
+      .send({ account_status: 'ACTIVE' });
+
+    assert.equal(res.status, 404);
+    assert.equal(res.body.reason, 'User not found');
+  });
+});
+
+describe('GET /api/v1/admin/doctorRoleApplication', () => {
+  const URL = '/api/v1/admin/doctorRoleApplication';
+
+  it('returns 200 with the applications and default paging', async () => {
+    const reply = { applications: [{ id: 8 }], pagination: { total: 1, offset: 0, limit: 10 } };
+    clients.admin.getAllDoctorApplication = grpcReply(reply);
+
+    const res = await request(app).get(URL).set('Authorization', bearer(ADMIN));
+
+    assert.equal(res.status, 200);
+    assert.equal(res.body.message, 'Doctor applications retrieved successfully');
+    assert.deepEqual(res.body.data, reply);
+    assert.deepEqual(requestOf(clients.admin.getAllDoctorApplication), {
+      offset: 0,
+      limit: 10,
+      kyc_status: '',
+    });
+  });
+
+  it(
+    'forwards the kyc_status filter to admin-service',
+    { todo: 'adminUsersListQuerySchema strips kyc_status, so the filter never arrives' },
+    async () => {
+      clients.admin.getAllDoctorApplication = grpcReply({ applications: [] });
+
+      await request(app).get(`${URL}?kyc_status=PENDING`).set('Authorization', bearer(ADMIN));
+
+      assert.equal(requestOf(clients.admin.getAllDoctorApplication).kyc_status, 'PENDING');
+    },
+  );
+
+  it('returns 503 when admin-service is unavailable', async () => {
+    clients.admin.getAllDoctorApplication = grpcFail(grpcError(14, 'Service unavailable'));
+
+    const res = await request(app).get(URL).set('Authorization', bearer(ADMIN));
+
+    assert.equal(res.status, 503);
+    assert.equal(res.body.reason, 'Service unavailable');
+  });
+});
+
+describe('GET /api/v1/admin/doctorRoleApplication/:applicationId', () => {
+  const URL = '/api/v1/admin/doctorRoleApplication/8';
+
+  it('returns 200 with the application and sends the numeric id', async () => {
+    const application = { id: 8, kyc_status: 'PENDING' };
+    clients.admin.getDoctorApplicationByID = grpcReply({ application });
+
+    const res = await request(app).get(URL).set('Authorization', bearer(ADMIN));
+
+    assert.equal(res.status, 200);
+    assert.equal(res.body.message, 'Doctor application retrieved successfully');
+    assert.deepEqual(res.body.data, application);
+    assert.deepEqual(requestOf(clients.admin.getDoctorApplicationByID), { applicationId: 8 });
+  });
+
+  it('returns 400 for a non-numeric id', async () => {
+    clients.admin.getDoctorApplicationByID = grpcReply({});
+
+    const res = await request(app)
+      .get('/api/v1/admin/doctorRoleApplication/abc')
+      .set('Authorization', bearer(ADMIN));
+
+    assert.equal(res.status, 400);
+    assert.equal(clients.admin.getDoctorApplicationByID.mock.callCount(), 0);
+  });
+
+  it('returns 404 when the application does not exist', async () => {
+    clients.admin.getDoctorApplicationByID = grpcFail(grpcError(5, 'Application not found'));
+
+    const res = await request(app).get(URL).set('Authorization', bearer(ADMIN));
+
+    assert.equal(res.status, 404);
+    assert.equal(res.body.reason, 'Application not found');
+  });
+});
+
+describe('PATCH /api/v1/admin/doctorRoleApplication/:applicationId', () => {
+  const URL = '/api/v1/admin/doctorRoleApplication/8';
+  const patch = (body) => request(app).patch(URL).set('Authorization', bearer(ADMIN)).send(body);
+
+  it('returns 200 and sends the review to doctor-service', async () => {
+    const reply = { status: 200, message: 'Application approved' };
+    clients.doctor.reviewDoctorApplication = grpcReply(reply);
+
+    const res = await patch({ kyc_status: 'APPROVED' });
+
+    assert.equal(res.status, 200);
+    assert.equal(res.body.message, 'Doctor application reviewed successfully');
+    assert.deepEqual(res.body.data, reply);
+    const sent = requestOf(clients.doctor.reviewDoctorApplication);
+    assert.equal(sent.applicationId, 8);
+    assert.equal(sent.kyc_status, 'APPROVED');
+    assert.equal(sent.rejection_reason, '');
+  });
+
+  it(
+    'sends the reviewing admin as user_id',
+    { todo: 'controller sends userId, but doctor.proto applicationRequest expects user_id' },
+    async () => {
+      clients.doctor.reviewDoctorApplication = grpcReply({});
+
+      await patch({ kyc_status: 'APPROVED' });
+
+      assert.equal(requestOf(clients.doctor.reviewDoctorApplication).user_id, ADMIN.userId);
+    },
+  );
+
+  it('passes the rejection reason through', async () => {
+    clients.doctor.reviewDoctorApplication = grpcReply({});
+
+    await patch({ kyc_status: 'REJECTED', rejection_reason: 'License expired' });
+
+    assert.equal(
+      requestOf(clients.doctor.reviewDoctorApplication).rejection_reason,
+      'License expired',
+    );
+  });
+
+  it('returns 400 for an unknown kyc_status without calling doctor-service', async () => {
+    clients.doctor.reviewDoctorApplication = grpcReply({});
+
+    const res = await patch({ kyc_status: 'PENDING' });
+
+    assert.equal(res.status, 400);
+    assert.equal(res.body.reason[0].message, 'Action must be APPROVED or REJECTED');
+    assert.equal(clients.doctor.reviewDoctorApplication.mock.callCount(), 0);
+  });
+
+  it('returns 409 when doctor-service reports a conflict', async () => {
+    clients.doctor.reviewDoctorApplication = grpcFail(grpcError(6, 'Application already reviewed'));
+
+    const res = await patch({ kyc_status: 'APPROVED' });
+
+    assert.equal(res.status, 409);
+    assert.equal(res.body.reason, 'Application already reviewed');
   });
 });
