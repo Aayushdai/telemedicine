@@ -14,6 +14,18 @@ export const getAllUsers = async (request) => {
   };
 };
 
+export const getUserById = async (userId) => {
+  const user = await UserRepository.findById(userId);
+
+  if (!user) {
+    throw new AppError(5, 'User not found');
+  }
+
+  const { password: _, ...userWithoutPassword } = user.toJSON();
+
+  return userWithoutPassword;
+};
+
 export const updateUserProfile = async (userId, updateData) => {
   const user = await UserRepository.findById(userId);
   if (!user) {

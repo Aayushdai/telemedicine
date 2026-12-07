@@ -1,14 +1,30 @@
+
 syntax = "proto3";
 
 package Admin;
 
 service AdminService {
     rpc getAllUser(getAllUserRequest) returns (getAllUserResponse);
+    rpc getUserById(getUserByIdRequest) returns (getUserByIdResponse);
     rpc updateUser(updateUserRequest) returns (updateUserResponse);
     rpc updateStatus(updateStatusRequest) returns (updateStatusResponse);
-    rpc updateDoctorApplication (applicationRequest) returns (applicationResponse);
+
+    rpc getDoctorApplicationByID(getApplicationsRequest) returns (getApplicationsResponse);
+    rpc getAllDoctorApplication(getAllApplicationRequest) returns (getAllApplicationResponse);
+    rpc updateDoctorApplication(applicationRequest) returns (applicationResponse);
 }
 
+// Get User By ID
+message getUserByIdRequest {
+    int32 id = 1;
+}
+
+message getUserByIdResponse {
+     User user = 1;
+
+}
+
+// Get All Users
 message getAllUserRequest {
     int32 offset = 1;
     int32 limit = 2;
@@ -36,6 +52,7 @@ message Pagination {
     bool hasPreviousPage = 5;
 }
 
+// Update User
 message updateUserRequest {
     int32 id = 1;
     string first_name = 2;
@@ -47,6 +64,7 @@ message updateUserResponse {
     User user = 1;
 }
 
+// Update User Status
 message updateStatusRequest {
     int32 id = 1;
     string account_status = 2;
@@ -56,15 +74,48 @@ message updateStatusResponse {
     User user = 1;
 }
 
-//updateDoctorApplication
+// Get Doctor Application By ID
+message getApplicationsRequest {
+    int32 applicationId = 1;
+}
+
+message DoctorApplication {
+    int32 id = 1;
+    int32 user_id = 2;
+    string license_number = 3;
+    string qualification = 4;
+    int32 experience_years = 5;
+    string kyc_status = 6;
+    string rejection_reason = 7;
+    string created_at = 8;
+    string updated_at = 9;
+}
+
+message getApplicationsResponse {
+    DoctorApplication application = 1;
+}
+
+// Get All Doctor Applications
+message getAllApplicationRequest {
+    int32 offset = 1;
+    int32 limit = 2;
+    string kyc_status = 3;
+}
+
+message getAllApplicationResponse {
+    repeated DoctorApplication applications = 1;
+    Pagination pagination = 2;
+}
+
+// Update Doctor Application
 message applicationRequest {
-    int32 userId =1;
-    int32 applicationId =2;
-    string kyc_status =3;
-    string rejection_reason =4;
+    int32 userId = 1;
+    int32 applicationId = 2;
+    string kyc_status = 3;
+    string rejection_reason = 4;
 }
 
 message applicationResponse {
-    int32 status =1;
-    string message =2;
+    int32 status = 1;
+    string message = 2;
 }

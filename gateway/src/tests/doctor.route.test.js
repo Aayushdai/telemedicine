@@ -27,11 +27,7 @@ const validBody = () => ({
   bio: 'Cardiologist with 5 years of experience',
 });
 
-const doctorServiceReply = (data) => ({
-  status: 201,
-  message: 'Doctor profile created',
-  data: JSON.stringify(data),
-});
+const doctorServiceReply = () => ({ status: 201, message: 'Doctor profile created' });
 
 describe('POST /api/v1/doctor/applyRole - access control', () => {
   it('returns 401 when no token is sent', async () => {
@@ -48,7 +44,7 @@ describe('POST /api/v1/doctor/applyRole - access control', () => {
       .send(validBody());
 
     assert.equal(res.status, 401);
-    assert.equal(res.body.reason, 'Token Expired');
+    assert.equal(res.body.reason.name, 'TokenExpiredError');
   });
 
   for (const role of ['ADMIN', 'DOCTOR']) {
@@ -66,14 +62,14 @@ describe('POST /api/v1/doctor/applyRole - access control', () => {
 describe('POST /api/v1/doctor/applyRole - validation', () => {
   const post = (body) => request(app).post(URL).set('Authorization', bearer(PATIENT)).send(body);
 
-  const fieldsIn = (res) => res.body.reason.map((issue) => issue.field);
+  const fieldsIn = (res) => res.body.reason.map((issue) => issue.field.replace(/^body\./, ''));
 
   it('returns 400 listing every missing required field', async () => {
     const res = await post({});
 
     assert.equal(res.status, 400);
     assert.equal(res.body.sucess, false);
-    assert.equal(res.body.message, 'Validation Failed');
+    assert.equal(res.body.message, 'BAD_REQUEST');
     for (const field of [
       'specialization_id',
       'license_number',
@@ -100,7 +96,7 @@ describe('POST /api/v1/doctor/applyRole - validation', () => {
 
   for (const [name, override, field] of invalidCases) {
     it(`returns 400 when ${name}`, async () => {
-      clients.doctor.createDoctorProfile = grpcReply(doctorServiceReply({}));
+      clients.doctor.createDoctorProfile = grpcReply(doctorServiceReply());
 
       const res = await post({ ...validBody(), ...override });
 
@@ -111,7 +107,7 @@ describe('POST /api/v1/doctor/applyRole - validation', () => {
   }
 
   it('accepts a request without bio', async () => {
-    clients.doctor.createDoctorProfile = grpcReply(doctorServiceReply({ id: 1 }));
+    clients.doctor.createDoctorProfile = grpcReply(doctorServiceReply());
     const { bio: _bio, ...body } = validBody();
 
     const res = await post(body);
@@ -120,7 +116,7 @@ describe('POST /api/v1/doctor/applyRole - validation', () => {
   });
 
   it('accepts bio: null', async () => {
-    clients.doctor.createDoctorProfile = grpcReply(doctorServiceReply({ id: 1 }));
+    clients.doctor.createDoctorProfile = grpcReply(doctorServiceReply());
 
     const res = await post({ ...validBody(), bio: null });
 
@@ -128,7 +124,7 @@ describe('POST /api/v1/doctor/applyRole - validation', () => {
   });
 
   it('trims strings and strips unknown fields before calling doctor-service', async () => {
-    clients.doctor.createDoctorProfile = grpcReply(doctorServiceReply({ id: 1 }));
+    clients.doctor.createDoctorProfile = grpcReply(doctorServiceReply());
 
     await post({ ...validBody(), license_number: '  NMC-12345  ', is_verified: true });
 
@@ -141,39 +137,28 @@ describe('POST /api/v1/doctor/applyRole - validation', () => {
 describe('POST /api/v1/doctor/applyRole - doctor-service calls', () => {
   const post = (body) => request(app).post(URL).set('Authorization', bearer(PATIENT)).send(body);
 
-  it('returns the status and message from doctor-service and parses its JSON data', async () => {
-    const doctor = { id: 10, license_number: 'NMC-12345' };
-    clients.doctor.createDoctorProfile = grpcReply(doctorServiceReply(doctor));
+  it('returns the status and message from doctor-service and sends user_id from the token', async () => {
+    clients.doctor.createDoctorProfile = grpcReply(doctorServiceReply());
 
-    const res = await post(validBody());
+    const res = await post({ ...validBody(), user_id: 999 });
 
     assert.equal(res.status, 201);
     assert.equal(res.body.sucess, true);
     assert.equal(res.body.message, 'Doctor profile created');
-    assert.deepEqual(res.body.data, doctor);
-    assert.deepEqual(requestOf(clients.doctor.createDoctorProfile), validBody());
+    assert.deepEqual(requestOf(clients.doctor.createDoctorProfile), {
+      ...validBody(),
+      user_id: PATIENT.userId,
+    });
   });
 
-  it('returns 502 with details when doctor-service fails', async () => {
+  it('returns 409 with details when doctor-service reports a conflict', async () => {
     clients.doctor.createDoctorProfile = grpcFail(grpcError(6, 'License already registered'));
 
     const res = await post(validBody());
 
-    assert.equal(res.status, 502);
-    assert.equal(res.body.status, 'error');
-    assert.equal(res.body.message, 'Unable to create doctor profile');
-    assert.equal(res.body.details, 'License already registered');
-  });
-
-  it('returns 502 when doctor-service returns data that is not valid JSON', async () => {
-    clients.doctor.createDoctorProfile = grpcReply({
-      status: 201,
-      message: 'ok',
-      data: 'not-json',
-    });
-
-    const res = await post(validBody());
-
-    assert.equal(res.status, 502);
+    assert.equal(res.status, 409);
+    assert.equal(res.body.sucess, false);
+    assert.equal(res.body.message, 'CONFLICT');
+    assert.equal(res.body.reason, 'License already registered');
   });
 });
