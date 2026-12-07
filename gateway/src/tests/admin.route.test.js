@@ -24,9 +24,9 @@ const adminRoutes = [
   { method: 'get', path: '/api/v1/admin/users/5' },
   { method: 'put', path: '/api/v1/admin/users/5' },
   { method: 'patch', path: '/api/v1/admin/users/5/status' },
-  { method: 'get', path: '/api/v1/admin/doctorRoleApplication' },
-  { method: 'get', path: '/api/v1/admin/doctorRoleApplication/8' },
-  { method: 'patch', path: '/api/v1/admin/doctorRoleApplication/8' },
+  { method: 'get', path: '/api/v1/doctor/doctorRoleApplication' },
+  { method: 'get', path: '/api/v1/doctor/doctorRoleApplication/8' },
+  { method: 'patch', path: '/api/v1/doctor/doctorRoleApplication/8' },
 ];
 
 for (const { method, path } of adminRoutes) {
@@ -251,19 +251,19 @@ describe('PATCH /api/v1/admin/users/:id/status', () => {
   });
 });
 
-describe('GET /api/v1/admin/doctorRoleApplication', () => {
-  const URL = '/api/v1/admin/doctorRoleApplication';
+describe('GET /api/v1/doctor/doctorRoleApplication', () => {
+  const URL = '/api/v1/doctor/doctorRoleApplication';
 
   it('returns 200 with the applications and default paging', async () => {
     const reply = { applications: [{ id: 8 }], pagination: { total: 1, offset: 0, limit: 10 } };
-    clients.doctorAdmin.getAllDoctorApplication = grpcReply(reply);
+    clients.doctor.getAllDoctorApplication = grpcReply(reply);
 
     const res = await request(app).get(URL).set('Authorization', bearer(ADMIN));
 
     assert.equal(res.status, 200);
     assert.equal(res.body.message, 'Doctor applications retrieved successfully');
     assert.deepEqual(res.body.data, reply);
-    assert.deepEqual(requestOf(clients.doctorAdmin.getAllDoctorApplication), {
+    assert.deepEqual(requestOf(clients.doctor.getAllDoctorApplication), {
       offset: 0,
       limit: 10,
       kyc_status: 'ALL',
@@ -272,13 +272,13 @@ describe('GET /api/v1/admin/doctorRoleApplication', () => {
 
   for (const kyc_status of ['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED']) {
     it(`forwards the ${kyc_status} filter to doctor-service with pagination`, async () => {
-      clients.doctorAdmin.getAllDoctorApplication = grpcReply({ applications: [] });
+      clients.doctor.getAllDoctorApplication = grpcReply({ applications: [] });
 
       await request(app)
         .get(`${URL}?offset=20&limit=5&kyc_status=${kyc_status}`)
         .set('Authorization', bearer(ADMIN));
 
-      assert.deepEqual(requestOf(clients.doctorAdmin.getAllDoctorApplication), {
+      assert.deepEqual(requestOf(clients.doctor.getAllDoctorApplication), {
         offset: 20,
         limit: 5,
         kyc_status,
@@ -287,18 +287,18 @@ describe('GET /api/v1/admin/doctorRoleApplication', () => {
   }
 
   it('rejects an unsupported kyc_status without calling doctor-service', async () => {
-    clients.doctorAdmin.getAllDoctorApplication = grpcReply({ applications: [] });
+    clients.doctor.getAllDoctorApplication = grpcReply({ applications: [] });
 
     const res = await request(app)
       .get(`${URL}?kyc_status=UNKNOWN`)
       .set('Authorization', bearer(ADMIN));
 
     assert.equal(res.status, 400);
-    assert.equal(clients.doctorAdmin.getAllDoctorApplication.mock.callCount(), 0);
+    assert.equal(clients.doctor.getAllDoctorApplication.mock.callCount(), 0);
   });
 
   it('returns 503 when admin-service is unavailable', async () => {
-    clients.doctorAdmin.getAllDoctorApplication = grpcFail(grpcError(14, 'Service unavailable'));
+    clients.doctor.getAllDoctorApplication = grpcFail(grpcError(14, 'Service unavailable'));
 
     const res = await request(app).get(URL).set('Authorization', bearer(ADMIN));
 
@@ -307,34 +307,34 @@ describe('GET /api/v1/admin/doctorRoleApplication', () => {
   });
 });
 
-describe('GET /api/v1/admin/doctorRoleApplication/:applicationId', () => {
-  const URL = '/api/v1/admin/doctorRoleApplication/8';
+describe('GET /api/v1/doctor/doctorRoleApplication/:applicationId', () => {
+  const URL = '/api/v1/doctor/doctorRoleApplication/8';
 
   it('returns 200 with the application and sends the numeric id', async () => {
     const application = { id: 8, kyc_status: 'PENDING' };
-    clients.doctorAdmin.getDoctorApplicationByID = grpcReply({ application });
+    clients.doctor.getDoctorApplicationByID = grpcReply({ application });
 
     const res = await request(app).get(URL).set('Authorization', bearer(ADMIN));
 
     assert.equal(res.status, 200);
     assert.equal(res.body.message, 'Doctor application retrieved successfully');
     assert.deepEqual(res.body.data, application);
-    assert.deepEqual(requestOf(clients.doctorAdmin.getDoctorApplicationByID), { applicationId: 8 });
+    assert.deepEqual(requestOf(clients.doctor.getDoctorApplicationByID), { applicationId: 8 });
   });
 
   it('returns 400 for a non-numeric id', async () => {
-    clients.doctorAdmin.getDoctorApplicationByID = grpcReply({});
+    clients.doctor.getDoctorApplicationByID = grpcReply({});
 
     const res = await request(app)
-      .get('/api/v1/admin/doctorRoleApplication/abc')
+      .get('/api/v1/doctor/doctorRoleApplication/abc')
       .set('Authorization', bearer(ADMIN));
 
     assert.equal(res.status, 400);
-    assert.equal(clients.doctorAdmin.getDoctorApplicationByID.mock.callCount(), 0);
+    assert.equal(clients.doctor.getDoctorApplicationByID.mock.callCount(), 0);
   });
 
   it('returns 404 when the application does not exist', async () => {
-    clients.doctorAdmin.getDoctorApplicationByID = grpcFail(grpcError(5, 'Application not found'));
+    clients.doctor.getDoctorApplicationByID = grpcFail(grpcError(5, 'Application not found'));
 
     const res = await request(app).get(URL).set('Authorization', bearer(ADMIN));
 
@@ -343,8 +343,8 @@ describe('GET /api/v1/admin/doctorRoleApplication/:applicationId', () => {
   });
 });
 
-describe('PATCH /api/v1/admin/doctorRoleApplication/:applicationId', () => {
-  const URL = '/api/v1/admin/doctorRoleApplication/8';
+describe('PATCH /api/v1/doctor/doctorRoleApplication/:applicationId', () => {
+  const URL = '/api/v1/doctor/doctorRoleApplication/8';
   const patch = (body) => request(app).patch(URL).set('Authorization', bearer(ADMIN)).send(body);
 
   it('returns 200 and sends the review to doctor-service', async () => {

@@ -18,7 +18,6 @@ process.env.JWT_SECRET = JWT_SECRET;
 export const clients = {
   auth: {},
   admin: {},
-  doctorAdmin: {},
   doctor: {},
   patient: {},
   appointment: {},
@@ -27,7 +26,6 @@ export const clients = {
 const clientModules = {
   auth: 'auth',
   admin: 'admin',
-  doctorAdmin: 'doctor-admin',
   doctor: 'doctor',
   patient: 'patient',
   appointment: 'appointment',

@@ -3,9 +3,6 @@ import {
   getUserById,
   updateUser,
   updateStatus,
-  getDoctorApplicationByID,
-  getAllDoctorApplication,
-  reviewDoctorApplication,
 } from '../services/admin.service.js';
 
 import { sucessResponse } from '../utils/apiResponse.js';
@@ -51,45 +48,6 @@ export const updateUserStatus = async (req, res, next) => {
     const response = await updateStatus(Number(req.params.id), req.body.account_status);
 
     return sucessResponse(res, 200, 'User status updated successfully', response);
-  } catch (error) {
-    return forwardError(error, next);
-  }
-};
-
-// Get doctor application by ID
-export const getDoctorApplication = async (req, res, next) => {
-  try {
-    const response = await getDoctorApplicationByID(Number(req.params.applicationId));
-
-    return sucessResponse(res, 200, 'Doctor application retrieved successfully', response);
-  } catch (error) {
-    return forwardError(error, next);
-  }
-};
-
-// Get all doctor applications
-export const getAllDoctorApplications = async (req, res, next) => {
-  try {
-    const { offset, limit, kyc_status } = req.query;
-
-    const response = await getAllDoctorApplication(Number(offset), Number(limit), kyc_status);
-
-    return sucessResponse(res, 200, 'Doctor applications retrieved successfully', response);
-  } catch (error) {
-    return forwardError(error, next);
-  }
-};
-
-// Review doctor application
-export const UpdateReviewedApplicaion = async (req, res, next) => {
-  try {
-    const response = await reviewDoctorApplication({
-      applicationId: Number(req.params.applicationId),
-      userId: req.user.userId,
-      ...req.body,
-    });
-
-    return sucessResponse(res, 200, 'Doctor application reviewed successfully', response);
   } catch (error) {
     return forwardError(error, next);
   }
