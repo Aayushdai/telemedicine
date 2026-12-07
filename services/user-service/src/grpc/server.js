@@ -5,6 +5,7 @@ import { loadProto } from '../../../../shared/grpc/proto-loader.js';
 import {
   getAllUserHandler,
   updateUserHandler,
+  getUserByIdHandler,
   updateStatusHandler,
 } from './handlers/admin.handler.js';
 
@@ -44,12 +45,17 @@ const appointmentProto = loadProto(APPOINTMENT_PROTO_PATH).Appointment;
 const grpcServer = new grpc.Server();
 
 // Register AdminService
+// grpcServer.addService(adminProto.AdminService.service, {
+//   getAllUser: getAllUserHandler,
+//   updateUser: updateUserHandler,
+//   updateStatus: updateStatusHandler,
+// });
 grpcServer.addService(adminProto.AdminService.service, {
   getAllUser: getAllUserHandler,
+  getUserById: getUserByIdHandler,
   updateUser: updateUserHandler,
   updateStatus: updateStatusHandler,
 });
-
 // Register PatientService
 grpcServer.addService(patientProto.PatientService.service, {
   createPatientProfile: createPatientProfileHandler,

@@ -3,6 +3,7 @@ import sequelize from '../../../../shared/config/database.js';
 import { AppError } from '../../../../shared/utils/AppError.js';
 import { createDoctorProfile, doctorProfileExists } from './doctor-profile.repository.js';
 
+// Add Doctor Role Application
 export const addDoctorRole = async (doctorRoleData) => {
   if (await doctorProfileExists(doctorRoleData.user_id)) {
     throw new AppError(6, 'Doctor role already exists');
@@ -15,25 +16,26 @@ export const addDoctorRole = async (doctorRoleData) => {
     order: [['created_at', 'DESC']],
   });
 
-  if (latestApplication) {
-    if (latestApplication.kyc_status === 'PENDING') {
-      throw new AppError(6, 'Doctor application is already under review');
-    }
+  if (latestApplication?.kyc_status === 'PENDING') {
+    throw new AppError(6, 'Doctor application is already under review');
   }
 
-  await DoctorApplication.create({
+  return await DoctorApplication.create({
     ...doctorRoleData,
     reviewed_at: new Date(),
     kyc_status: 'PENDING',
   });
 };
 
+// Get Doctor Role Applications By User ID
 export const getDoctorRoleApplications = async (reqData) => {
   return await DoctorApplication.findAndCountAll({
     where: {
       user_id: reqData.userId,
     },
     attributes: [
+      'id',
+      'user_id',
       'license_number',
       'qualification',
       'experience_years',
@@ -43,12 +45,14 @@ export const getDoctorRoleApplications = async (reqData) => {
       'rejection_reason',
       'reviewed_at',
       'submitted_at',
+      'created_at',
+      'updated_at',
     ],
     include: [
       {
         model: Specialization,
         as: 'specialization',
-        attributes: ['name'],
+        attributes: ['id', 'name'],
         required: false,
       },
     ],
@@ -58,8 +62,10 @@ export const getDoctorRoleApplications = async (reqData) => {
   });
 };
 
+// Get All Doctor Applications
 export const getAllDoctorApplications = async (reqData = {}) => {
-  const status = (reqData.status || 'all').toUpperCase();
+  const status = (reqData.kyc_status || 'ALL').toUpperCase();
+
   const statuses = ['ALL', 'PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'];
 
   if (!statuses.includes(status)) {
@@ -72,12 +78,13 @@ export const getAllDoctorApplications = async (reqData = {}) => {
       {
         model: Specialization,
         as: 'specialization',
-        attributes: ['name'],
+        attributes: ['id', 'name'],
         required: false,
       },
     ],
-    offset: reqData.offset,
-    limit: reqData.limit,
+    offset: reqData.offset ?? 0,
+    limit: reqData.limit ?? 10,
+    distinct: true,
     order: [
       ['created_at', 'DESC'],
       ['id', 'DESC'],
@@ -85,6 +92,26 @@ export const getAllDoctorApplications = async (reqData = {}) => {
   });
 };
 
+export const getDoctorApplicationByID = async (applicationId) => {
+  const application = await DoctorApplication.findByPk(applicationId, {
+    include: [
+      {
+        model: Specialization,
+        as: 'specialization',
+        attributes: ['id', 'name'],
+        required: false,
+      },
+    ],
+  });
+
+  if (!application) {
+    throw new AppError(5, 'Doctor application not found');
+  }
+
+  return application;
+};
+
+// Cancel Doctor Role Application
 export const cancelRoleApplication = async (data) => {
   const application = await DoctorApplication.findOne({
     where: {
@@ -92,18 +119,16 @@ export const cancelRoleApplication = async (data) => {
       user_id: data.user_id,
     },
   });
+
   if (!application) {
     throw new AppError(5, 'Role application request not found');
   }
-  if (
-    application.kyc_status === 'CANCELLED' ||
-    application.kyc_status === 'APPROVED' ||
-    application.kyc_status === 'REJECTED'
-  ) {
+
+  if (application.kyc_status !== 'PENDING') {
     throw new AppError(3, 'Application already updated');
   }
 
-  await DoctorApplication.update(
+  const [updatedRows] = await DoctorApplication.update(
     {
       kyc_status: 'CANCELLED',
     },
@@ -115,8 +140,15 @@ export const cancelRoleApplication = async (data) => {
       },
     },
   );
+
+  if (updatedRows === 0) {
+    throw new AppError(3, 'Application already updated');
+  }
+
+  return true;
 };
 
+// Update / Review Doctor Role Application
 export const updateDoctorRoleApplication = async (data) => {
   const { applicationId, kyc_status, rejection_reason } = data;
 
@@ -126,32 +158,42 @@ export const updateDoctorRoleApplication = async (data) => {
       lock: transaction.LOCK.UPDATE,
     });
 
-    if (!application) throw new AppError(5, 'Doctor Application not found');
-    if (application.kyc_status !== 'PENDING') throw new AppError(3, 'Application already reviewd');
+    if (!application) {
+      throw new AppError(5, 'Doctor Application not found');
+    }
+
+    if (application.kyc_status !== 'PENDING') {
+      throw new AppError(3, 'Application already reviewed');
+    }
 
     if (kyc_status === 'REJECTED') {
       await application.update(
         {
           kyc_status: 'REJECTED',
-          rejection_reason,
+          rejection_reason: rejection_reason || null,
           reviewed_at: new Date(),
         },
         { transaction },
       );
+
       return 0;
-    } else if (kyc_status === 'APPROVED') {
+    }
+
+    if (kyc_status === 'APPROVED') {
       await createDoctorProfile(application, transaction);
 
       await application.update(
         {
           kyc_status: 'APPROVED',
+          rejection_reason: null,
           reviewed_at: new Date(),
         },
         { transaction },
       );
+
       return 1;
-    } else {
-      throw new AppError(3, 'Invalid application status');
     }
+
+    throw new AppError(3, 'Invalid application status');
   });
 };
