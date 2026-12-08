@@ -22,6 +22,25 @@ service DoctorService {
     rpc getDoctorPackages (DoctorPackageListRequest) returns (DoctorPackageResponse);
     rpc reviewDoctorPackage (ReviewDoctorPackageRequest) returns (DoctorPackageResponse);
     rpc getApprovedDoctorPackages (DoctorPackageListRequest) returns (DoctorPackageResponse);
+    rpc createAvailability (CreateAvailabilityRequest) returns (AvailabilityResponse);
+rpc getMyAvailability (GetMyAvailabilityRequest) returns (AvailabilityListResponse);
+rpc updateAvailability (UpdateAvailabilityRequest) returns (AvailabilityResponse);
+rpc deleteAvailability (DeleteAvailabilityRequest) returns (AvailabilityResponse);
+rpc getDoctorAppointments (GetDoctorAppointmentsRequest) returns (GetDoctorAppointmentsResponse);
+rpc updateAppointmentStatus (UpdateAppointmentStatusRequest) returns (AppointmentResponse);
+
+}
+
+message CreateAvailabilityRequest {
+    int32 doctor_id = 1;
+    string available_date = 2;
+    string start_time = 3;
+    string end_time = 4;
+    string consultation_fee = 5;
+}
+
+message GetMyAvailabilityRequest {
+    int32 doctor_id = 1;
 }
 
 service DoctorAvailability {
@@ -41,6 +60,71 @@ message CreateAvailabilityResponse {
   string message = 2;
 }
 
+message UpdateAvailabilityRequest {
+    int32 id = 1;
+    int32 doctor_id = 2;
+    string available_date = 3;
+    string start_time = 4;
+    string end_time = 5;
+    string consultation_fee = 6;
+}
+
+message DeleteAvailabilityRequest {
+    int32 id = 1;
+    int32 doctor_id = 2;
+}
+
+message Availability {
+    int32 id = 1;
+    int32 doctor_id = 2;
+    string available_date = 3;
+    string start_time = 4;
+    string end_time = 5;
+    bool is_available = 6;
+    string consultation_fee = 7;
+}
+
+message AvailabilityResponse {
+    string status = 1;
+    string message = 2;
+    Availability data = 3;
+}
+
+message AvailabilityListResponse {
+    repeated Availability availabilities = 1;
+}
+
+message GetDoctorAppointmentsRequest {
+    int32 doctor_id = 1;
+}
+
+message Appointment {
+    int32 id = 1;
+    int32 patient_id = 2;
+    int32 doctor_id = 3;
+    string appointment_date = 4;
+    string start_time = 5;
+    string end_time = 6;
+    string reason = 7;
+    string status = 8;
+    string cancellation_reason = 9;
+}
+
+message GetDoctorAppointmentsResponse {
+    repeated Appointment appointments = 1;
+}
+
+message UpdateAppointmentStatusRequest {
+    int32 id = 1;
+    int32 doctor_id = 2;
+    string status = 3;
+}
+
+message AppointmentResponse {
+    string status = 1;
+    string message = 2;
+    Appointment data = 3;
+}
 // createDoctorProfile
 // Request Data
 message CreateDoctorRequest {
