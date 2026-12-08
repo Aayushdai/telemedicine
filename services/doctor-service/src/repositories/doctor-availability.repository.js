@@ -13,6 +13,10 @@ class DoctorAvailabilityRepository {
     return await DoctorAvailability.findAll();
   }
 
+  async getAvailabilitiesByDoctorId(doctorId) {
+    return await DoctorAvailability.findAll({ where: { doctor_id: doctorId } });
+  }
+
   async updateAvailability(availabilityId, updateData) {
     const [updatedRowsCount] = await DoctorAvailability.update(updateData, {
       where: { id: availabilityId },

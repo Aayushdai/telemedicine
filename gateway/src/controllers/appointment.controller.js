@@ -1,28 +1,28 @@
-import { createAppointment, getAppointments } from '../services/appointment.service.js';
+import { getDoctorAppointments, updateAppointmentStatus } from '../services/appointment.service.js';
+
 import { sucessResponse } from '../utils/apiResponse.js';
 import { forwardError } from '../utils/forwardError.js';
 
-export const createnewAppointment = async (req, res, next) => {
+// Get appointments belonging to a doctor
+export const getDoctorAppointmentsController = async (req, res, next) => {
   try {
-    const appointmentData = { ...req.body, user_id: Number(req.user.userId) };
-    const appointment = await createAppointment(appointmentData);
-    return sucessResponse(res, 201, 'Appointment created successfully', appointment);
+    const response = await getDoctorAppointments(req.user.doctorId);
+
+    return sucessResponse(res, 200, 'Appointments retrieved successfully', response.appointments);
   } catch (error) {
     return forwardError(error, next);
   }
 };
 
-export const getAppointmentsByUserIdController = async (req, res, next) => {
+// Update appointment status
+export const updateAppointmentStatusController = async (req, res, next) => {
   try {
-    const response = await getAppointments(req.query.offset, req.query.limit);
+    const { id } = req.params;
+    const { status } = req.body;
 
-    return sucessResponse(
-      res,
-      200,
-      'Appointments retrieved successfully',
-      JSON.parse(response.result),
-      response.pagination,
-    );
+    const response = await updateAppointmentStatus(id, req.user.doctorId, status);
+
+    return sucessResponse(res, 200, 'Appointment status updated successfully', response.data);
   } catch (error) {
     return forwardError(error, next);
   }

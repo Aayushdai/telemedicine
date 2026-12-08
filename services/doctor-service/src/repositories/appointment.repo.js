@@ -26,6 +26,12 @@ class AppointmentRepository {
     });
     return deletedRowsCount > 0;
   }
+
+  async getAppointmentsByDoctorId(doctorId) {
+    return await Appointment.findAll({
+      where: { doctor_id: doctorId },
+    });
+  }
 }
 
 export default new AppointmentRepository();

@@ -73,3 +73,14 @@ export const reviewDoctorApplication = (data) => {
     });
   });
 };
+
+export const getMyAvailability = (doctorId) => {
+  return new Promise((resolve, reject) => {
+    doctorClient.getMyAvailability({ doctorId }, (error, response) => {
+      if (error) {
+        return reject(error);
+      }
+      resolve(response);
+    });
+  });
+};

@@ -43,6 +43,10 @@ message GetMyAvailabilityRequest {
     int32 doctor_id = 1;
 }
 
+message GetMyAvailabilityResponse{
+
+}
+
 message UpdateAvailabilityRequest {
     int32 id = 1;
     int32 doctor_id = 2;

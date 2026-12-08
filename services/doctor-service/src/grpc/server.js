@@ -33,6 +33,17 @@ import {
   getApprovedDoctorPackagesHandler,
 } from './handlers/doctor-package.handler.js';
 
+import {
+  getDoctorAppointmentsHandler,
+  updateAppointmentStatusHandler,
+} from './handlers/appointment.handler.js';
+import {
+  createAvailabilityHandler,
+  getMyAvailabilityHandler,
+  updateAvailabilityHandler,
+  deleteAvailabilityHandler,
+} from './handlers/doctor.handler.js';
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -66,18 +77,23 @@ grpcServer.addService(doctorProto.DoctorService.service, {
   getDoctorPackages: getDoctorPackagesHandler,
   reviewDoctorPackage: reviewDoctorPackageHandler,
   getApprovedDoctorPackages: getApprovedDoctorPackagesHandler,
+
+  createAvailability: createAvailabilityHandler,
+  getMyAvailability: getMyAvailabilityHandler,
+  updateAvailability: updateAvailabilityHandler,
+  deleteAvailability: deleteAvailabilityHandler,
+
+  getDoctorAppointments: getDoctorAppointmentsHandler,
+  updateAppointmentStatus: updateAppointmentStatusHandler,
 });
 
 // Start gRPC server
 const DOCTOR_GRPC_URL = process.env.GRPC_DOCTOR_SERVICE_URL;
 
 export const startGrpcServer = () => {
-  grpcServer.bindAsync(DOCTOR_GRPC_URL, grpc.ServerCredentials.createInsecure(), (error, port) => {
+  grpcServer.bindAsync(DOCTOR_GRPC_URL, grpc.ServerCredentials.createInsecure(), (error, _port) => {
     if (error) {
-      console.error('Failed to start Doctor gRPC server:', error);
       process.exit(1);
     }
-
-    console.log(`Doctor gRPC server running on port ${port}`);
   });
 };

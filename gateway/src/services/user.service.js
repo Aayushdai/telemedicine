@@ -3,6 +3,7 @@ import userClient from '../grpc/clients/user.client.js';
 const callUserService = (method, request) =>
   new Promise((resolve, reject) => {
     userClient[method](request, (error, response) => {
+      //dynamic property access
       if (error) return reject(error);
       resolve(response);
     });
@@ -32,14 +33,138 @@ export const updateUserProfile = (userId, updateData) => {
   return callUserService('updateUserProfile', request);
 };
 
-export const updateUserStatus = (userId, account_status) =>
-  callUserService('updateUserStatus', { user_id: userId, account_status });
+export const updateUserStatus = (userId, accountStatus) =>
+  callUserService('updateUserStatus', {
+    user_id: userId,
+    account_status: accountStatus,
+  });
 
 export const requestAccountDeletion = (userId) =>
-  callUserService('requestAccountDeletion', { user_id: userId });
+  callUserService('requestAccountDeletion', {
+    user_id: userId,
+  });
 
-export const getAccountDeletionRequests = (offset, limit, status) =>
-  callUserService('getAccountDeletionRequests', { offset, limit, status });
+export const getAccountDeletionRequests = (offset, limit, status = '') =>
+  callUserService('getAccountDeletionRequests', {
+    offset,
+    limit,
+    status,
+  });
 
-export const reviewAccountDeletion = (requestData) =>
-  callUserService('reviewAccountDeletion', requestData);
+export const reviewAccountDeletion = ({ request_id, admin_id, decision, rejection_reason = '' }) =>
+  callUserService('reviewAccountDeletion', {
+    request_id,
+    admin_id,
+    decision,
+    rejection_reason,
+  });
+
+export const seeallappointment = (doctorId) => {
+  return callUserService('seeallappointment', {
+    doctor_id: Number(doctorId),
+  });
+};
+
+export const selectappointment = (id, patientId, status, reason) => {
+  return callUserService('selectappointment', {
+    id: Number(id),
+    patient_id: Number(patientId),
+    status: status,
+    reason: reason,
+  });
+};
+
+export const myappointment = (patientId) => {
+  return callUserService('myappointment', {
+    patient_id: Number(patientId),
+  });
+};
+
+export const cancelmyappointment = (id, patientId, cancellationReason) => {
+  return callUserService('cancelmyappointment', {
+    id: Number(id),
+    patient_id: Number(patientId),
+    cancellation_reason: cancellationReason,
+  });
+};
+// export
+//   try {
+//     const { doctor_id, limit, status } = req.query;
+
+//     const response = await seeallappointmentService(
+//       Number(doctor_id),
+//       Number(limit),
+//       status
+//     );
+
+//     return sucessResponse(
+//       res,
+//       200,
+//       'Appointments retrieved successfully',
+//       response.appointments
+//     );
+//   } catch (error) {
+//     return forwardError(error, next);
+//   }
+// };
+
+// export const selectappointment = async (req, res, next) => {
+//   try {
+//     const { appointmentId, status, reason } = req.body;
+
+//     const response = await selectappointmentService(
+//       Number(appointmentId),
+//       Number(req.user.userId),
+//       status,
+//       reason
+//     );
+
+//     return sucessResponse(
+//       res,
+//       201,
+//       'Appointment booked successfully',
+//       response
+//     );
+//   } catch (error) {
+//     return forwardError(error, next);
+//   }
+// };
+
+// export const myappointment = async (req, res, next) => {
+//   try {
+//     const response = await myappointmentService(
+//       Number(req.user.userId),
+//       Number(req.query.offset),
+//       Number(req.query.limit)
+//     );
+
+//     return sucessResponse(
+//       res,
+//       200,
+//       'My appointments retrieved successfully',
+//       response.appointments
+//     );
+//   } catch (error) {
+//     return forwardError(error, next);
+//   }
+// };
+
+// export const cancelmyappointment = async (req, res, next) => {
+//   try {
+//     const { appointmentId, cancellationReason } = req.body;
+
+//     const response = await cancelmyappointmentService(
+//       Number(appointmentId),
+//       cancellationReason
+//     );
+
+//     return sucessResponse(
+//       res,
+//       200,
+//       'Appointment cancellation requested successfully',
+//       response
+//     );
+//   } catch (error) {
+//     return forwardError(error, next);
+//   }
+// };

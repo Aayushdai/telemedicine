@@ -2,31 +2,51 @@ import express from 'express';
 import { authenticateUser } from '../middlewares/auth.middleware.js';
 import { authorizeRoles } from '../middlewares/authorize.middleware.js';
 import validationMiddleware from '../validations/validation.middleware.js';
-import {
-  appointmentCreateSchema,
-  appointmentListQuerySchema,
-} from '../schema/appointment.schema.js';
+import { z } from 'zod';
+// import {
+//   appointmentCreateSchema,
+//   appointmentListQuerySchema,
+// } from '../schema/appointment.schema.js';
 
 import {
-  createnewAppointment,
-  getAppointmentsByUserIdController,
+  getDoctorAppointmentsController,
+  updateAppointmentStatusController,
 } from '../controllers/appointment.controller.js';
 
 const router = express.Router();
 
-router.post(
-  '/appointments',
-  authenticateUser,
-  authorizeRoles('PATIENT'),
-  validationMiddleware({ body: appointmentCreateSchema }),
-  createnewAppointment,
-);
+// router.post(
+//   '/appointments',
+//   authenticateUser,
+//   authorizeRoles('PATIENT'),
+//   validationMiddleware({ body: appointmentCreateSchema }),
+//   createnewAppointment,
+// );
+// router.get(
+//   '/appointments',
+//   authenticateUser,
+//   authorizeRoles('PATIENT'),
+//   validationMiddleware({ query: appointmentListQuerySchema }),
+//   getAppointmentsByUserIdController,
+// );
+
 router.get(
-  '/appointments',
+  '/doctor/appointments',
   authenticateUser,
-  authorizeRoles('PATIENT'),
-  validationMiddleware({ query: appointmentListQuerySchema }),
-  getAppointmentsByUserIdController,
+  authorizeRoles('DOCTOR'),
+  getDoctorAppointmentsController,
+);
+
+router.put(
+  '/doctor/appointments/:id/status',
+  authenticateUser,
+  authorizeRoles('DOCTOR'),
+  validationMiddleware({
+    body: z.object({
+      status: z.enum(['PENDING', 'CONFIRMED', 'CANCELLED', 'REJECTED', 'COMPLETED', 'NO_SHOW']),
+    }),
+  }),
+  updateAppointmentStatusController,
 );
 
 export default router;
