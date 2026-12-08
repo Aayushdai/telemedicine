@@ -8,7 +8,7 @@ export const doctorProfileExists = async (userId) => {
     },
   });
 
-  return Boolean(profile);
+  return profile?.id;
 };
 
 export const createDoctorProfile = async (application, transaction) => {
