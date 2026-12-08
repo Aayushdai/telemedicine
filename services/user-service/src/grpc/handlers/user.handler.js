@@ -8,6 +8,10 @@ import {
   requestAccountDeletion,
   getAccountDeletionRequests,
   reviewAccountDeletion,
+  // seeallappointment,
+  // selectappointment,
+  // myappointment,
+  // cancelmyappointment,
 } from '../../services/User.service.js';
 import { grpcErrorHandler } from '../../../../../shared/utils/grpcErrorHandler.js';
 
@@ -95,3 +99,47 @@ export const reviewAccountDeletionHandler = async (call, callback) => {
     return grpcErrorHandler(error, callback);
   }
 };
+// export const seeallappointmentHandler = async (call, callback) => {
+//   try {
+//     const response = await seeallappointment(call.request.doctor_id);
+//     return callback(null, response);
+//   } catch (error) {
+//     return grpcErrorHandler(error, callback);
+//   }
+// };
+
+// export const selectappointmentHandler = async (call, callback) => {
+//   try {
+//     const response = await selectappointment(
+//       call.request.id,
+//       call.request.patient_id,
+//       call.request.status,
+//       call.request.reason
+//     );
+//     return callback(null, response);
+//   } catch (error) {
+//     return grpcErrorHandler(error, callback);
+//   }
+// };
+
+// export const myappointmentHandler = async (call, callback) => {
+//   try {
+//     const response = await myappointment(call.request.patient_id);
+//     return callback(null, response);
+//   } catch (error) {
+//     return grpcErrorHandler(error, callback);
+//   }
+// };
+
+// export const cancelmyappointmentHandler = async (call, callback) => {
+//   try {
+//     const response = await cancelmyappointment(
+//       call.request.id,
+//       call.request.patient_id,
+//       call.request.cancellation_reason
+//     );
+//     return callback(null, response);
+//   } catch (error) {
+//     return grpcErrorHandler(error, callback);
+//   }
+// };

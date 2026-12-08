@@ -7,6 +7,12 @@ import {
   getDoctorApplicationByIDService,
   reviewDoctorApplicationService,
 } from '../../services/doctor.service.js';
+import {
+  createDoctorAvailability,
+  deleteDoctorAvailability,
+  getDoctorAvailabilities,
+  updateDoctorAvailability,
+} from '../../services/doctor-availability.service.js';
 import { grpcErrorHandler } from '../../../../../shared/utils/grpcErrorHandler.js';
 
 export const applyDoctorRoleHandler = async (call, callback) => {
@@ -104,6 +110,68 @@ export const reviewDoctorApplicationHandler = async (call, callback) => {
     return callback(null, {
       status: 200,
       message: response,
+    });
+  } catch (error) {
+    return grpcErrorHandler(error, callback);
+  }
+};
+
+const toAvailabilityDTO = (availability) => {
+  const value = availability.toJSON ? availability.toJSON() : availability;
+  return {
+    id: value.id,
+    doctor_id: value.doctor_id,
+    available_date: value.available_date,
+    start_time: value.start_time,
+    end_time: value.end_time,
+    is_available: value.is_available,
+    consultation_fee: String(value.consultation_fee),
+  };
+};
+
+export const createAvailabilityHandler = async (call, callback) => {
+  try {
+    const response = await createDoctorAvailability(call.request);
+    return callback(null, {
+      status: '200',
+      message: 'Doctor availability created successfully',
+      data: toAvailabilityDTO(response),
+    });
+  } catch (error) {
+    return grpcErrorHandler(error, callback);
+  }
+};
+
+export const deleteAvailabilityHandler = async (call, callback) => {
+  try {
+    await deleteDoctorAvailability(call.request.id);
+    return callback(null, {
+      status: '200',
+      message: 'Doctor availability deleted successfully',
+      data: { id: call.request.id },
+    });
+  } catch (error) {
+    return grpcErrorHandler(error, callback);
+  }
+};
+
+export const getMyAvailabilityHandler = async (call, callback) => {
+  try {
+    const response = await getDoctorAvailabilities(call.request.doctor_id);
+    return callback(null, { availabilities: response.map(toAvailabilityDTO) });
+  } catch (error) {
+    return grpcErrorHandler(error, callback);
+  }
+};
+
+export const updateAvailabilityHandler = async (call, callback) => {
+  try {
+    const { id, ...updateData } = call.request;
+    const response = await updateDoctorAvailability(id, updateData);
+    return callback(null, {
+      status: '200',
+      message: 'Doctor availability updated successfully',
+      data: toAvailabilityDTO(response),
     });
   } catch (error) {
     return grpcErrorHandler(error, callback);

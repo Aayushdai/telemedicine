@@ -29,6 +29,10 @@ export const getAllDoctorAvailabilities = async () => {
   return await DoctorAvailabilityRepository.getAllAvailabilities();
 };
 
+export const getDoctorAvailabilities = async (doctorId) => {
+  return DoctorAvailabilityRepository.getAvailabilitiesByDoctorId(doctorId);
+};
+
 // Update Doctor Availability
 export const updateDoctorAvailability = async (availabilityId, updateData) => {
   const updatedAvailability = await DoctorAvailabilityRepository.updateAvailability(

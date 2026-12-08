@@ -269,3 +269,37 @@ export const reviewAccountDeletion = async ({
       message: 'User account and associated data deleted',
     };
   });
+
+// export const seeallappointment = async (doctorId) => {
+//   const appointments = await AppointmentRepository.findAllByDoctorId(doctorId);
+//   return { appointments };
+// };
+
+// export const selectappointment = async (id, patientId, status, reason) => {
+//   const appointment = await AppointmentRepository.findById(id);
+//   if (!appointment) {
+//     throw new AppError(5, 'Appointment not found');
+//   }
+//   if (appointment.patient_id && appointment.patient_id !== patientId) {
+//     throw new AppError(6, 'Appointment is already booked by another patient');
+//   }
+//   const updatedAppointment = await AppointmentRepository.update(id, { patient_id: patientId, status, reason });
+//   return { appointment: updatedAppointment };
+// };
+
+// export const myappointment = async (patientId) => {
+//   const appointments = await AppointmentRepository.findAllByPatientId(patientId);
+//   return { appointments };
+// };
+
+// export const cancelmyappointment = async (id, patientId, cancellationReason) => {
+//   const appointment = await AppointmentRepository.findById(id);
+//   if (!appointment) {
+//     throw new AppError(5, 'Appointment not found');
+//   }
+//   if (appointment.patient_id !== patientId) {
+//     throw new AppError(6, 'Appointment is not booked by this patient');
+//   }
+//   const updatedAppointment = await AppointmentRepository.update(id, { status: 'CANCELLED', cancellation_reason: cancellationReason });
+//   return { appointment: updatedAppointment };
+// };

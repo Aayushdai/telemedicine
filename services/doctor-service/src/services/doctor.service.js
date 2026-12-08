@@ -10,6 +10,7 @@ import { getDoctorProfile } from '../repositories/doctor-profile.repository.js';
 import { getUserInfoBatch, getUserProfile } from '../grpc/clients/user.client.js';
 import { AppError } from '../../../../shared/utils/AppError.js';
 import { createPagination } from '../../../../shared/utils/pagination.js';
+import AppointmentRepository from '../repositories/appointment.repo.js';
 
 export const applyDoctorRole = async (doctorData) => {
   const userProfile = await getUserProfile(doctorData.user_id);
@@ -78,4 +79,30 @@ export const reviewDoctorApplicationService = async (data) => {
   } else {
     return 'Application Approved';
   }
+};
+
+// Get all appointments belonging to a doctor
+export const getDoctorAppointments = async ({ doctor_id }) => {
+  const appointments = await AppointmentRepository.getAppointmentsByDoctorId(doctor_id);
+
+  return {
+    appointments,
+  };
+};
+
+// Update appointment status
+export const updateAppointmentStatus = async ({ id, doctor_id, status }) => {
+  const appointment = await AppointmentRepository.getAppointmentById(id);
+
+  if (!appointment) {
+    throw new AppError(5, 'Appointment not found');
+  }
+
+  if (Number(appointment.doctor_id) !== Number(doctor_id)) {
+    throw new AppError(7, 'You are not authorized to update this appointment');
+  }
+
+  const updatedAppointment = await AppointmentRepository.updateAppointment(id, { status });
+
+  return updatedAppointment;
 };
