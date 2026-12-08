@@ -32,6 +32,17 @@ const Appointment = sequelize.define(
       onDelete: 'RESTRICT',
     },
 
+    package_id: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      references: {
+        model: 'doctor_packages',
+        key: 'id',
+      },
+      onUpdate: 'CASCADE',
+      onDelete: 'RESTRICT',
+    },
+
     appointment_date: {
       type: DataTypes.DATEONLY,
       allowNull: false,
