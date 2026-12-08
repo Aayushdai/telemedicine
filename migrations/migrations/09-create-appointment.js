@@ -31,6 +31,17 @@ export async function up(queryInterface, Sequelize) {
       onDelete: 'RESTRICT',
     },
 
+    package_id: {
+      type: Sequelize.INTEGER,
+      allowNull: false,
+      references: {
+        model: 'doctor_packages',
+        key: 'id',
+      },
+      onUpdate: 'CASCADE',
+      onDelete: 'RESTRICT',
+    },
+
     appointment_date: {
       type: Sequelize.DATEONLY,
       allowNull: false,
@@ -48,11 +59,6 @@ export async function up(queryInterface, Sequelize) {
 
     reason: {
       type: Sequelize.TEXT,
-      allowNull: false,
-    },
-
-    consultation_fee: {
-      type: Sequelize.DECIMAL(10, 2),
       allowNull: false,
     },
 

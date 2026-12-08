@@ -32,6 +32,17 @@ const Appointment = sequelize.define(
       onDelete: 'RESTRICT',
     },
 
+    package_id: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      references: {
+        model: 'doctor_packages',
+        key: 'id',
+      },
+      onUpdate: 'CASCADE',
+      onDelete: 'RESTRICT',
+    },
+
     appointment_date: {
       type: DataTypes.DATEONLY,
       allowNull: false,
@@ -50,14 +61,6 @@ const Appointment = sequelize.define(
     reason: {
       type: DataTypes.TEXT,
       allowNull: false,
-    },
-
-    consultation_fee: {
-      type: DataTypes.DECIMAL(10, 2),
-      allowNull: false,
-      validate: {
-        min: 0,
-      },
     },
 
     status: {

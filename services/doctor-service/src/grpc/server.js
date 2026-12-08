@@ -87,6 +87,10 @@ grpcServer.addService(doctorProto.DoctorService.service, {
   updateAppointmentStatus: updateAppointmentStatusHandler,
 });
 
+grpcServer.addService(doctorProto.DoctorAvailability.service, {
+  createDoctorAvailability: createDoctorAvailabilityHandler,
+});
+
 // Start gRPC server
 const DOCTOR_GRPC_URL = process.env.GRPC_DOCTOR_SERVICE_URL;
 

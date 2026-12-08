@@ -1,6 +1,7 @@
 import DoctorAvailability from '../models/DoctorAvailability.js';
+import { Op } from 'sequelize';
 
-class DoctorAvailabilityRepository {
+export class DoctorAvailabilityRepository {
   async createAvailability(availabilityData) {
     return await DoctorAvailability.create(availabilityData);
   }
@@ -21,6 +22,7 @@ class DoctorAvailabilityRepository {
     const [updatedRowsCount] = await DoctorAvailability.update(updateData, {
       where: { id: availabilityId },
     });
+
     return updatedRowsCount > 0 ? this.getAvailabilityById(availabilityId) : null;
   }
 
@@ -28,7 +30,51 @@ class DoctorAvailabilityRepository {
     const deletedRowsCount = await DoctorAvailability.destroy({
       where: { id: availabilityId },
     });
+
     return deletedRowsCount > 0;
   }
 }
-export default new DoctorAvailabilityRepository();
+
+const doctorAvailabilityRepository = new DoctorAvailabilityRepository();
+
+export default doctorAvailabilityRepository;
+
+export const findAvailabilityByDate = async ({ doctorProfileId, availableDate, transaction }) => {
+  return await DoctorAvailability.findOne({
+    where: {
+      doctor_profile_id: doctorProfileId,
+      available_date: availableDate,
+      status: 'AVAILABLE',
+    },
+    transaction,
+  });
+};
+
+export const findOverlappingAvailability = async ({
+  doctorProfileId,
+  availableDate,
+  startTime,
+  endTime,
+  transaction,
+}) => {
+  return await DoctorAvailability.findOne({
+    where: {
+      doctor_profile_id: doctorProfileId,
+      available_date: availableDate,
+      status: 'AVAILABLE',
+      [Op.and]: [
+        {
+          start_time: {
+            [Op.lt]: endTime,
+          },
+        },
+        {
+          end_time: {
+            [Op.gt]: startTime,
+          },
+        },
+      ],
+    },
+    transaction,
+  });
+};

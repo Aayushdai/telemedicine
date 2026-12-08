@@ -306,5 +306,3 @@ message Pagination {
     bool hasNextPage = 4;
     bool hasPreviousPage = 5;
 }
-
-
