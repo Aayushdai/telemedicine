@@ -24,6 +24,23 @@ service DoctorService {
     rpc getApprovedDoctorPackages (DoctorPackageListRequest) returns (DoctorPackageResponse);
 }
 
+service DoctorAvailability {
+    rpc createDoctorAvailability (CreateAvailabilityRequest) returns (CreateAvailabilityResponse);
+}
+
+//create Doctor Avalibilty
+message CreateAvailabilityRequest {
+  int32 user_id = 1;
+  int32 doctor_package_id = 2;
+  string available_date = 3;
+  string start_time = 4;
+  string end_time = 5;
+}
+message CreateAvailabilityResponse {
+  int32 status = 1;
+  string message = 2;
+}
+
 // createDoctorProfile
 // Request Data
 message CreateDoctorRequest {
@@ -218,5 +235,3 @@ message Pagination {
     bool hasNextPage = 4;
     bool hasPreviousPage = 5;
 }
-
-

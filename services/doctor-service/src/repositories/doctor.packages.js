@@ -18,6 +18,15 @@ const packageIncludes = () => [
   },
 ];
 
+export const getDocotorPackageID = async (doctorProfileId) => {
+  const doctorPackage = await DoctorPackage.findOne({
+    where: { doctor_profile_id: doctorProfileId },
+    attributes: ['id'],
+  });
+
+  return doctorPackage.id;
+};
+
 export const getDoctorProfileForUser = async (userId) =>
   DoctorProfile.findOne({
     where: { user_id: userId },

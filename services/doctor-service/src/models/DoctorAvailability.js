@@ -37,7 +37,7 @@ const DoctorAvailability = sequelize.define(
     },
 
     status: {
-      type: DataTypes.ENUM('AVAILABLE', 'BLOCKED', 'EXPIRED'),
+      type: DataTypes.ENUM('AVAILABLE', 'BOOKED', 'EXPIRED'),
       allowNull: false,
       defaultValue: 'AVAILABLE',
     },

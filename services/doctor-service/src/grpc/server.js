@@ -33,6 +33,8 @@ import {
   getApprovedDoctorPackagesHandler,
 } from './handlers/doctor-package.handler.js';
 
+import { createDoctorAvailabilityHandler } from './handlers/doctor-availability.handler.js';
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -66,6 +68,10 @@ grpcServer.addService(doctorProto.DoctorService.service, {
   getDoctorPackages: getDoctorPackagesHandler,
   reviewDoctorPackage: reviewDoctorPackageHandler,
   getApprovedDoctorPackages: getApprovedDoctorPackagesHandler,
+});
+
+grpcServer.addService(doctorProto.DoctorAvailability.service, {
+  createDoctorAvailability: createDoctorAvailabilityHandler,
 });
 
 // Start gRPC server

@@ -48,7 +48,7 @@ export default {
       },
 
       status: {
-        type: DataTypes.ENUM('AVAILABLE', 'BLOCKED', 'EXPIRED'),
+        type: DataTypes.ENUM('AVAILABLE', 'BOOKED', 'EXPIRED'),
         allowNull: false,
         defaultValue: 'AVAILABLE',
       },
@@ -62,22 +62,6 @@ export default {
         type: DataTypes.DATE,
         allowNull: false,
       },
-    });
-
-    await queryInterface.addIndex(
-      'doctor_availabilities',
-      ['doctor_package_id', 'available_date'],
-      { name: 'idx_availability_package_date' },
-    );
-
-    await queryInterface.addIndex(
-      'doctor_availabilities',
-      ['doctor_profile_id', 'available_date'],
-      { name: 'idx_availability_doctor_date' },
-    );
-
-    await queryInterface.addIndex('doctor_availabilities', ['status'], {
-      name: 'idx_availability_status',
     });
   },
 
