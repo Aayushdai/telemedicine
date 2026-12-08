@@ -17,4 +17,9 @@ router.post(
   createAvailabilityController,
 );
 
+// router.delete('/mine/delete/:availabilityId', authenticateUser, authorizeRoles('DOCTOR'), deleteAvailabilityController);
+// router.patch('/mine/update/:availabilityId', authenticateUser, authorizeRoles('DOCTOR'), updateAvailabilityController);
+// router.get('/mine/get/:availabilityId', authenticateUser, authorizeRoles('DOCTOR'), getAvailabilityController);
+// router.get('/mine/all', authenticateUser, authorizeRoles('DOCTOR'), getAllAvailabilityController);
+
 export default router;
