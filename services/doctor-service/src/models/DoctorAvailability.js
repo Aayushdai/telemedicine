@@ -8,43 +8,43 @@ const DoctorAvailability = sequelize.define(
       type: DataTypes.INTEGER,
       primaryKey: true,
       autoIncrement: true,
+      allowNull: false,
     },
-    doctor_id: {
+
+    doctor_profile_id: {
       type: DataTypes.INTEGER,
       allowNull: false,
-      references: {
-        model: 'doctor_profiles',
-        key: 'id',
-      },
-      onUpdate: 'CASCADE',
-      onDelete: 'RESTRICT',
     },
+
+    doctor_package_id: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+    },
+
     available_date: {
       type: DataTypes.DATEONLY,
       allowNull: false,
     },
+
     start_time: {
       type: DataTypes.TIME,
       allowNull: false,
     },
+
     end_time: {
       type: DataTypes.TIME,
       allowNull: false,
     },
-    is_available: {
-      type: DataTypes.BOOLEAN,
+
+    status: {
+      type: DataTypes.ENUM('AVAILABLE', 'BLOCKED', 'EXPIRED'),
       allowNull: false,
-      defaultValue: true,
-    },
-    consultation_fee: {
-      type: DataTypes.DECIMAL(10, 2),
-      allowNull: false,
+      defaultValue: 'AVAILABLE',
     },
   },
   {
     tableName: 'doctor_availabilities',
     timestamps: true,
-    underscored: true,
   },
 );
 

@@ -62,11 +62,6 @@ export async function up(queryInterface, Sequelize) {
       allowNull: false,
     },
 
-    consultation_fee: {
-      type: Sequelize.DECIMAL(10, 2),
-      allowNull: false,
-    },
-
     status: {
       type: Sequelize.ENUM('PENDING', 'CONFIRMED', 'CANCELLED', 'REJECTED', 'COMPLETED', 'NO_SHOW'),
       allowNull: false,

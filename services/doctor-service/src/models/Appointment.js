@@ -63,14 +63,6 @@ const Appointment = sequelize.define(
       allowNull: false,
     },
 
-    consultation_fee: {
-      type: DataTypes.DECIMAL(10, 2),
-      allowNull: false,
-      validate: {
-        min: 0,
-      },
-    },
-
     status: {
       type: DataTypes.ENUM('PENDING', 'CONFIRMED', 'CANCELLED', 'REJECTED', 'COMPLETED', 'NO_SHOW'),
       allowNull: false,
