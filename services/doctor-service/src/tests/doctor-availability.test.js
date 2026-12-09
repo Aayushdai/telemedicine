@@ -4,6 +4,7 @@ import { beforeEach, describe, it, mock } from 'node:test';
 const doctorPackage = { id: 12, duration_minutes: 30, status: 'APPROVED' };
 const doctorProfile = { id: 7 };
 const doctorAvailabilityRepository = {
+  createAvailability: mock.fn(async () => ({})),
   getAvailabilityDates: mock.fn(async () => []),
   getAvailabilitiesForDates: mock.fn(async () => []),
   getAppointmentsForDates: mock.fn(async () => []),
@@ -29,7 +30,7 @@ mock.module(new URL('../repositories/doctor.packages.js', serviceUrl).href, {
   exports: doctorPackageRepository,
 });
 
-const { getPackageAvailability } = await import(serviceUrl.href);
+const { createDoctorAvailability, getPackageAvailability } = await import(serviceUrl.href);
 
 const getNepalToday = () =>
   new Intl.DateTimeFormat('en-CA', {
@@ -47,15 +48,39 @@ const addDays = (date, days) => {
 
 beforeEach(() => {
   for (const fn of [
+    doctorAvailabilityRepository.createAvailability,
     doctorAvailabilityRepository.getAvailabilityDates,
     doctorAvailabilityRepository.getAvailabilitiesForDates,
     doctorAvailabilityRepository.getAppointmentsForDates,
+    doctorPackageRepository.getDocotorPackageID,
     doctorPackageRepository.getDoctorPackageById,
     doctorPackageRepository.getDoctorPackageByProfileId,
   ]) {
     fn.mock.resetCalls();
   }
   doctorPackageRepository.getDoctorPackageById.mock.mockImplementation(async () => doctorPackage);
+  doctorPackageRepository.getDocotorPackageID.mock.mockImplementation(async () => doctorPackage.id);
+});
+
+describe('createDoctorAvailability', () => {
+  it('returns not found when the doctor has no package', async () => {
+    doctorPackageRepository.getDocotorPackageID.mock.mockImplementation(async () => null);
+
+    await assert.rejects(
+      createDoctorAvailability(
+        {
+          doctor_package_id: doctorPackage.id,
+          available_date: '2030-01-02',
+          start_time: '09:00',
+          end_time: '09:30',
+        },
+        42,
+      ),
+      { statusCode: 5, message: 'Doctor package not found' },
+    );
+
+    assert.equal(doctorAvailabilityRepository.createAvailability.mock.callCount(), 0);
+  });
 });
 
 describe('getPackageAvailability', () => {
