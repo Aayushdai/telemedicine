@@ -48,6 +48,7 @@ message PackageAvailabilityResponse {
     string message = 2;
     string data = 3;
     Pagination pagination = 4;
+    int32 doctor_profile_id = 5;
 }
 
 

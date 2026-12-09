@@ -13,7 +13,6 @@ const toAppointmentDTO = (appointment) => {
     start_time: a.start_time || '',
     end_time: a.end_time || '',
     reason: a.reason || '',
-    consultation_fee: a.consultation_fee,
     status: a.status || '',
   };
 };

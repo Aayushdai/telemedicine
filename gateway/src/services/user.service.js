@@ -65,12 +65,15 @@ export const seeallappointment = (doctorId) => {
   });
 };
 
-export const selectappointment = (id, patientId, status, reason) => {
+// patientUserId is the logged-in user's id; user-service maps it to the patient profile.
+export const selectappointment = (patientUserId, bookingData) => {
   return callUserService('selectappointment', {
-    id: Number(id),
-    patient_id: Number(patientId),
-    status: status,
-    reason: reason,
+    patient_id: Number(patientUserId),
+    package_id: Number(bookingData.package_id),
+    appointment_date: bookingData.appointment_date,
+    start_time: bookingData.start_time,
+    end_time: bookingData.end_time,
+    reason: bookingData.reason,
   });
 };
 

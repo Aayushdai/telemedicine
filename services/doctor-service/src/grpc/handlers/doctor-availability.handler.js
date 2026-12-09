@@ -44,6 +44,7 @@ export const getPackageAvailabilityHandler = async (call, callback) => {
       message: 'Package availability retrieved successfully',
       data: JSON.stringify(result.days),
       pagination: result.pagination,
+      doctor_profile_id: result.doctorProfileId,
     });
   } catch (error) {
     return grpcErrorHandler(error, callback);

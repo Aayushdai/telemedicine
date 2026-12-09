@@ -24,7 +24,7 @@ export const getDocotorPackageID = async (doctorProfileId) => {
     attributes: ['id'],
   });
 
-  return doctorPackage.id;
+  return doctorPackage?.id ?? null;
 };
 
 export const getDoctorProfileForUser = async (userId) =>
