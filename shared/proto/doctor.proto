@@ -22,43 +22,60 @@ service DoctorService {
     rpc getDoctorPackages (DoctorPackageListRequest) returns (DoctorPackageResponse);
     rpc reviewDoctorPackage (ReviewDoctorPackageRequest) returns (DoctorPackageResponse);
     rpc getApprovedDoctorPackages (DoctorPackageListRequest) returns (DoctorPackageResponse);
-    rpc createAvailability (CreateAvailabilityRequest) returns (AvailabilityResponse);
-rpc getMyAvailability (GetMyAvailabilityRequest) returns (AvailabilityListResponse);
-rpc updateAvailability (UpdateAvailabilityRequest) returns (AvailabilityResponse);
-rpc deleteAvailability (DeleteAvailabilityRequest) returns (AvailabilityResponse);
-rpc getDoctorAppointments (GetDoctorAppointmentsRequest) returns (GetDoctorAppointmentsResponse);
-rpc updateAppointmentStatus (UpdateAppointmentStatusRequest) returns (AppointmentResponse);
+
+    rpc getDoctorAppointments (GetDoctorAppointmentsRequest) returns (GetDoctorAppointmentsResponse);
+    rpc updateAppointmentStatus (UpdateAppointmentStatusRequest) returns (AppointmentResponse);
 
 }
 
+service DoctorAvailability {
+    rpc createDoctorAvailability (CreateAvailabilityRequest) returns (CreateAvailabilityResponse);
+    rpc deleteAvailability (DeleteAvailabilityRequest) returns (CreateAvailabilityResponse);
+    rpc updateAvailability (UpdateAvailabilityRequest) returns (CreateAvailabilityResponse);
+    rpc getPackageAvailability (GetPackageAvailabilityRequest) returns (PackageAvailabilityResponse);
+}
+
+message GetPackageAvailabilityRequest {
+    int32 doctor_package_id = 1;
+    int32 user_id = 2;
+    string role = 3;
+    int32 offset = 4;
+    int32 limit = 5;
+}
+
+message PackageAvailabilityResponse {
+    int32 status = 1;
+    string message = 2;
+    string data = 3;
+    Pagination pagination = 4;
+}
+
+
+//create Doctor Avalibilty
 message CreateAvailabilityRequest {
-    int32 doctor_id = 1;
-    string available_date = 2;
-    string start_time = 3;
-    string end_time = 4;
-    string consultation_fee = 5;
+  int32 user_id = 1;
+  int32 doctor_package_id = 2;
+  string available_date = 3;
+  string start_time = 4;
+  string end_time = 5;
 }
-
-message GetMyAvailabilityRequest {
-    int32 doctor_id = 1;
-}
-
-message GetMyAvailabilityResponse{
-
+message CreateAvailabilityResponse {
+  int32 status = 1;
+  string message = 2;
 }
 
 message UpdateAvailabilityRequest {
-    int32 id = 1;
-    int32 doctor_id = 2;
-    string available_date = 3;
-    string start_time = 4;
-    string end_time = 5;
-    string consultation_fee = 6;
+    int32 id =1;
+    int32 user_id = 2;
+    int32 doctor_package_id = 3;
+    string available_date = 4;
+    string start_time = 5;
+    string end_time = 6;
 }
 
 message DeleteAvailabilityRequest {
-    int32 id = 1;
-    int32 doctor_id = 2;
+    int32 user_id = 1;
+    int32  id= 2;
 }
 
 message Availability {
@@ -68,17 +85,12 @@ message Availability {
     string start_time = 4;
     string end_time = 5;
     bool is_available = 6;
-    string consultation_fee = 7;
 }
 
 message AvailabilityResponse {
     string status = 1;
     string message = 2;
     Availability data = 3;
-}
-
-message AvailabilityListResponse {
-    repeated Availability availabilities = 1;
 }
 
 message GetDoctorAppointmentsRequest {

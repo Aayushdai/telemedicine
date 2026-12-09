@@ -46,3 +46,13 @@ export const createAvailabilitySchema = z
     message: 'End time must be later than start time',
     path: ['end_time'],
   });
+
+export const availabilityIdSchema = z.object({
+  availabilityId: z.coerce.number().int().positive(),
+});
+
+export const getAvailabilityQuerySchema = z.object({
+  doctor_package_id: z.coerce.number().int().positive(),
+  offset: z.coerce.number().int().min(0).default(0),
+  limit: z.coerce.number().int().min(1).max(31).default(1),
+});
