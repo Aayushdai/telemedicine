@@ -12,6 +12,7 @@ import {
   requestAccountDeletionHandler,
   getAccountDeletionRequestsHandler,
   reviewAccountDeletionHandler,
+  selectappointmentHandler,
 } from './handlers/user.handler.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -40,9 +41,8 @@ grpcServer.addService(userProto.UserService.service, {
   requestAccountDeletion: requestAccountDeletionHandler,
   getAccountDeletionRequests: getAccountDeletionRequestsHandler,
   reviewAccountDeletion: reviewAccountDeletionHandler,
+  selectappointment: selectappointmentHandler,
 });
-
-//
 
 // Start gRPC server
 const USER_GRPC_URL = process.env.GRPC_USER_SERVICE_URL;

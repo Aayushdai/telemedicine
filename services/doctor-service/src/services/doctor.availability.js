@@ -145,10 +145,13 @@ export const getPackageAvailability = async ({
       ])
     : [[], []];
 
-  return buildPackageAvailabilityPage({
-    page,
-    availabilities,
-    appointments,
-    durationMinutes: doctorPackage.duration_minutes,
-  });
+  return {
+    ...buildPackageAvailabilityPage({
+      page,
+      availabilities,
+      appointments,
+      durationMinutes: doctorPackage.duration_minutes,
+    }),
+    doctorProfileId: doctorPackage.doctor_profile_id,
+  };
 };

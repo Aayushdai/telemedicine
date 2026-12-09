@@ -140,16 +140,10 @@ export const seeallappointment = async (req, res, next) => {
 // Patient books an appointment
 export const selectappointment = async (req, res, next) => {
   try {
-    const { id, status, reason } = req.body;
+    // patient comes from the token, never from the body
+    const response = await selectappointmentService(Number(req.user.userId), req.body);
 
-    const response = await selectappointmentService(
-      Number(id),
-      Number(req.user.userId),
-      status,
-      reason,
-    );
-
-    return sucessResponse(res, 201, 'Appointment selected successfully', response);
+    return sucessResponse(res, 201, 'Appointment booked successfully', response);
   } catch (error) {
     return forwardError(error, next);
   }
