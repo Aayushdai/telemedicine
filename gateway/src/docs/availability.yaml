@@ -1,0 +1,130 @@
+openapi: 3.0.3
+info:
+  title: Telemedicine Platform Availability API
+  version: 1.0.0
+  description: Package availability grouped by calendar day and split into booked and available slots.
+servers:
+  - url: /
+    description: Current gateway host
+tags:
+  - name: Availability
+    description: Doctor package availability.
+paths:
+  /api/v1/availability:
+    get:
+      tags:
+        - Availability
+      summary: Get package availability by day
+      description: >
+        Requires authentication and a doctor_package_id. DOCTOR requests are
+        scoped to their own package, and the supplied ID must match. Other
+        authenticated users can request availability for a specified package.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: doctor_package_id
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Required for every request; doctors must specify their own package ID.
+        - name: offset
+          in: query
+          description: Number of calendar days from today to skip.
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: limit
+          in: query
+          description: Number of calendar days to return (maximum 31).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 31
+            default: 1
+      responses:
+        '200':
+          description: Calendar days with booked and available package slots.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sucess:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        date:
+                          type: string
+                          format: date
+                        booked:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/TimeSlot'
+                        available:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/TimeSlot'
+                  pagination:
+                    type: object
+                    properties:
+                      total:
+                        type: integer
+                        description: Calendar day count through the package's last future availability.
+                      offset:
+                        type: integer
+                      limit:
+                        type: integer
+                      hasNextPage:
+                        type: boolean
+                      hasPreviousPage:
+                        type: boolean
+              example:
+                sucess: true
+                message: Package availability retrieved successfully
+                data:
+                  - date: '2026-12-10'
+                    booked:
+                      - start_time: '09:00'
+                        end_time: '09:30'
+                    available:
+                      - start_time: '09:30'
+                        end_time: '10:00'
+                pagination:
+                  total: 3
+                  offset: 0
+                  limit: 1
+                  hasNextPage: true
+                  hasPreviousPage: false
+        '400':
+          description: Invalid pagination or missing package ID.
+        '401':
+          description: Authentication required.
+        '403':
+          description: A doctor requested another doctor's package.
+        '404':
+          description: Package or doctor profile was not found.
+        default:
+          description: Upstream service error.
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    TimeSlot:
+      type: object
+      properties:
+        start_time:
+          type: string
+          example: '09:30'
+        end_time:
+          type: string
+          example: '10:00'

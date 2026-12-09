@@ -38,11 +38,11 @@ import {
   updateAppointmentStatusHandler,
 } from './handlers/appointment.handler.js';
 import {
-  createAvailabilityHandler,
-  getMyAvailabilityHandler,
-  updateAvailabilityHandler,
+  createDoctorAvailabilityHandler,
   deleteAvailabilityHandler,
-} from './handlers/doctor.handler.js';
+  getPackageAvailabilityHandler,
+  updateAvailabilityHandler,
+} from './handlers/doctor-availability.handler.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -78,17 +78,15 @@ grpcServer.addService(doctorProto.DoctorService.service, {
   reviewDoctorPackage: reviewDoctorPackageHandler,
   getApprovedDoctorPackages: getApprovedDoctorPackagesHandler,
 
-  createAvailability: createAvailabilityHandler,
-  getMyAvailability: getMyAvailabilityHandler,
-  updateAvailability: updateAvailabilityHandler,
-  deleteAvailability: deleteAvailabilityHandler,
-
   getDoctorAppointments: getDoctorAppointmentsHandler,
   updateAppointmentStatus: updateAppointmentStatusHandler,
 });
 
 grpcServer.addService(doctorProto.DoctorAvailability.service, {
   createDoctorAvailability: createDoctorAvailabilityHandler,
+  deleteAvailability: deleteAvailabilityHandler,
+  getPackageAvailability: getPackageAvailabilityHandler,
+  updateAvailability: updateAvailabilityHandler,
 });
 
 // Start gRPC server

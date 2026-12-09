@@ -33,6 +33,14 @@ export const getDoctorProfileForUser = async (userId) =>
     attributes: ['id'],
   });
 
+export const getDoctorPackageByProfileId = async (doctorProfileId) =>
+  DoctorPackage.findOne({
+    where: { doctor_profile_id: doctorProfileId },
+  });
+
+export const getDoctorPackageById = async (doctorPackageId) =>
+  DoctorPackage.findByPk(doctorPackageId);
+
 export const getDoctorPackage = async (doctorProfileId) =>
   DoctorPackage.findOne({
     where: { doctor_profile_id: doctorProfileId },

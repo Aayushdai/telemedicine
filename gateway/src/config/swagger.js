@@ -5,6 +5,7 @@ import { parse } from 'yaml';
 const swaggerFiles = {
   admin: 'admin.yaml',
   appointment: 'appointment.yaml',
+  availability: 'availability.yaml',
   auth: 'auth.yaml',
   doctor: 'doctor.yaml',
   'doctor-packages': 'doctor-packages.yaml',
