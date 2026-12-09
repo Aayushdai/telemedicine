@@ -14,6 +14,7 @@ import {
   // cancelmyappointment,
 } from '../../services/User.service.js';
 import { grpcErrorHandler } from '../../../../../shared/utils/grpcErrorHandler.js';
+import { bookAppointment } from '../../services/finddoctoravailiability.service.js';
 
 export const getAllUsersHandler = async (call, callback) => {
   try {
@@ -108,19 +109,14 @@ export const reviewAccountDeletionHandler = async (call, callback) => {
 //   }
 // };
 
-// export const selectappointmentHandler = async (call, callback) => {
-//   try {
-//     const response = await selectappointment(
-//       call.request.id,
-//       call.request.patient_id,
-//       call.request.status,
-//       call.request.reason
-//     );
-//     return callback(null, response);
-//   } catch (error) {
-//     return grpcErrorHandler(error, callback);
-//   }
-// };
+export const selectappointmentHandler = async (call, callback) => {
+  try {
+    const appointment = await bookAppointment(call.request);
+    return callback(null, appointment.toJSON());
+  } catch (error) {
+    return grpcErrorHandler(error, callback);
+  }
+};
 
 // export const myappointmentHandler = async (call, callback) => {
 //   try {
