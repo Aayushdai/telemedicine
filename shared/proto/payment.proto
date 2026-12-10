@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package Payment;
+
+service PaymentService {
+  rpc initializePayment (InitializePaymentRequest) returns (PaymentResponse);
+  rpc verifyPayment (VerifyPaymentRequest) returns (PaymentResponse);
+  rpc getPaymentHistory (PaymentHistoryRequest) returns (PaymentHistoryResponse);
+}
+
+message InitializePaymentRequest {
+  int32 appointment_id = 1;
+  int32 user_id = 2;
+}
+
+message VerifyPaymentRequest {
+  string pidx = 1;
+}
+
+message PaymentHistoryRequest {
+  int32 user_id = 1;
+  string role = 2;
+  string status = 3;
+  string from_date = 4;
+  string to_date = 5;
+  int32 limit = 6;
+  int32 offset = 7;
+}
+
+message PaymentResponse {
+  int32 status = 1;
+  string message = 2;
+  string data = 3;
+}
+
+message PaymentHistoryResponse {
+  int32 status = 1;
+  string message = 2;
+  string data = 3;
+  string pagination = 4;
+}

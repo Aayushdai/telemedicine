@@ -112,7 +112,7 @@ export const reviewAccountDeletionHandler = async (call, callback) => {
 export const selectappointmentHandler = async (call, callback) => {
   try {
     const appointment = await bookAppointment(call.request);
-    return callback(null, appointment.toJSON());
+    return callback(null, appointment);
   } catch (error) {
     return grpcErrorHandler(error, callback);
   }

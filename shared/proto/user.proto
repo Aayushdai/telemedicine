@@ -48,6 +48,7 @@ message selectappointmentResponse{
     string end_time=6;
     string reason=7;
     string status=8;
+    string paymentLink =9;
 }
 
 message seeallappointmentRequest{
