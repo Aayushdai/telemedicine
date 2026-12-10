@@ -9,6 +9,7 @@ import AppointmentRoutes from './routes/appointment.route.js';
 import SpecializationRoutes from './routes/specialization.routes.js';
 import DoctorPackageRoutes from './routes/doctor-package.routes.js';
 import avalibilityRoutes from './routes/availability.routes.js';
+import PaymentROutes from './routes/payment.routes.js';
 
 import { errorHandler } from './middlewares/errorHandler.js';
 import swaggerSpecs from './config/swagger.js';
@@ -46,6 +47,7 @@ app.use('/api/v1/user', UserRoutes);
 app.use('/api/v1/appointment', AppointmentRoutes);
 app.use('/api/v1/doctor-packages', DoctorPackageRoutes);
 app.use('/api/v1/availability', avalibilityRoutes);
+app.use('/api/v1/payments', PaymentROutes);
 
 //centralized error handler
 app.use(errorHandler);

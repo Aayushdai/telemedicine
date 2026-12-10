@@ -69,6 +69,11 @@ const Appointment = sequelize.define(
       defaultValue: 'PENDING',
     },
 
+    hold_expires_at: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
+
     cancellation_reason: {
       type: DataTypes.TEXT,
       allowNull: true,
