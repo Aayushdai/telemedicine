@@ -1,47 +1,55 @@
-'use strict';
+import { DataTypes } from 'sequelize';
 
-export async function up(queryInterface, Sequelize) {
-  await queryInterface.createTable('notifications', {
-    id: {
-      type: Sequelize.INTEGER,
-      primaryKey: true,
-      autoIncrement: true,
-    },
-    user_id: {
-      type: Sequelize.STRING,
-      allowNull: false,
-      references: {
-        model: 'users',
-        key: 'id',
+export default {
+  async up(queryInterface) {
+    await queryInterface.createTable('notifications', {
+      id: {
+        type: DataTypes.INTEGER,
+        primaryKey: true,
+        autoIncrement: true,
       },
-    },
-    type: {
-      type: Sequelize.STRING,
-      allowNull: false,
-    },
-    title: {
-      type: Sequelize.STRING,
-      allowNull: false,
-    },
-    body: {
-      type: Sequelize.TEXT,
-      allowNull: false,
-    },
-    data: {
-      type: Sequelize.JSON,
-      allowNull: true,
-    },
-    read_at: {
-      type: Sequelize.DATE,
-      allowNull: true,
-    },
-    created_at: {
-      type: Sequelize.DATE,
-      allowNull: false,
-    },
-    updated_at: {
-      type: Sequelize.DATE,
-      allowNull: false,
-    },
-  });
-}
+      user_id: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        references: {
+          model: 'users',
+          key: 'id',
+        },
+        onUpdate: 'CASCADE',
+        onDelete: 'CASCADE',
+      },
+      type: {
+        type: DataTypes.STRING,
+        allowNull: false,
+      },
+      title: {
+        type: DataTypes.STRING,
+        allowNull: false,
+      },
+      body: {
+        type: DataTypes.TEXT,
+        allowNull: false,
+      },
+      data: {
+        type: DataTypes.JSON,
+        allowNull: true,
+      },
+      read_at: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
+      created_at: {
+        type: DataTypes.DATE,
+        allowNull: false,
+      },
+      updated_at: {
+        type: DataTypes.DATE,
+        allowNull: false,
+      },
+    });
+  },
+
+  async down(queryInterface) {
+    await queryInterface.dropTable('notifications');
+  },
+};
