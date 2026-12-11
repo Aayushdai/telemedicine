@@ -351,6 +351,16 @@ const updatePaymentFromLookup = async (paymentId, lookupResponse) =>
               transaction,
             },
           );
+
+          await sequelize.query(
+            `INSERT IGNORE INTO chat_rooms (appointment_id, status, created_at, updated_at)
+       VALUES (:appointmentId, 'SCHEDULED', NOW(), NOW())`,
+            {
+              replacements: { appointmentId: payment.appointment_id },
+              type: QueryTypes.INSERT,
+              transaction,
+            },
+          );
         }
       }
     } else if (['FAILED', 'CANCELLED', 'EXPIRED'].includes(status)) {
