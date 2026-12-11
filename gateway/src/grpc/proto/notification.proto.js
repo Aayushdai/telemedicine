@@ -8,7 +8,8 @@ const __dirname = path.dirname(__filename);
 const PROTO_PATH = path.resolve(__dirname, '../../../../shared/proto/notification.proto');
 
 const notificationProto = loadProto(PROTO_PATH);
-console.log('Notification Proto:', Object.keys(notificationProto));
-console.log('Service:', notificationProto.NotificationService);
+// console.log('Notification Proto:', Object.keys(notificationProto));
+// console.log('Notification Namespace:', Object.keys(notificationProto.Notification));
+// console.log('Service:', notificationProto.Notification.NotificationService);
 
 export default notificationProto.Notification;

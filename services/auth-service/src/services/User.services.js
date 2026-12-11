@@ -1,5 +1,6 @@
 import UserRepository from '../repositories/User.repo.js';
 import bcrypt from 'bcrypt';
+import notificationClient from '../grpc/clients/notification.client.js';
 import crypto from 'node:crypto';
 import refreshTokenRepository from '../repositories/Refresh_token.repo.js';
 import { AppError } from '../../../../shared/utils/AppError.js';
@@ -12,6 +13,14 @@ import {
   verifyRefreshToken,
 } from '../utils/refreshToken.js';
 
+const sendNotification = (request) =>
+  new Promise((resolve, reject) => {
+    notificationClient.createNotification(request, (error, response) => {
+      if (error) return reject(error);
+      resolve(response);
+    });
+  });
+
 export const registerUser = async (userData) => {
   const { first_name, last_name, email, phone_number, password } = userData;
 
@@ -21,7 +30,7 @@ export const registerUser = async (userData) => {
   }
   const hashedPassword = await bcrypt.hash(password, 12);
 
-  await UserRepository.create({
+  const user = await UserRepository.create({
     first_name,
     last_name,
     email,
@@ -29,6 +38,19 @@ export const registerUser = async (userData) => {
     password: hashedPassword,
     role: 'PATIENT',
   });
+
+  try {
+    await sendNotification({
+      user_id: user.id,
+      type: 'ACCOUNT_CREATED',
+      title: 'Welcome to Telemedicine',
+      body: `Hello ${user.first_name}, your account has been successfully created.`,
+      data: JSON.stringify({}),
+    });
+  } catch (error) {
+    // console.error('Error sending notification:', error.message);
+  }
+  return user;
 };
 
 export const loginUser = async (email, password) => {

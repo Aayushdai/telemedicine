@@ -176,7 +176,7 @@ export const updateDoctorRoleApplication = async (data) => {
         { transaction },
       );
 
-      return 0;
+      return application;
     }
 
     if (kyc_status === 'APPROVED') {
@@ -191,7 +191,7 @@ export const updateDoctorRoleApplication = async (data) => {
         { transaction },
       );
 
-      return 1;
+      return application;
     }
 
     throw new AppError(3, 'Invalid application status');

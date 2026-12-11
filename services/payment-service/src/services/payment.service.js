@@ -3,6 +3,15 @@ import { Op, QueryTypes } from 'sequelize';
 import { AppError } from '../../../../shared/utils/AppError.js';
 import sequelize from '../../../../shared/config/database.js';
 import Payment from '../models/Payment.js';
+import notificationClient from '../grpc/clients/notification.client.js';
+
+const sendNotification = (request) =>
+  new Promise((resolve, reject) => {
+    notificationClient.createNotification(request, (error, response) => {
+      if (error) return reject(error);
+      resolve(response);
+    });
+  });
 
 const ACTIVE_PAYMENT_STATUSES = ['INITIATED', 'PENDING'];
 const KHALTI_STATUS_MAP = new Map([
@@ -52,6 +61,24 @@ const getAppointmentPaymentDetails = async (appointmentId, userId) => {
   return rows[0] ?? null;
 };
 
+const getAppointmentUserIds = async (appointmentId) => {
+  const [appointment] = await sequelize.query(
+    `SELECT
+       pp.user_id AS patient_user_id,
+       dp.user_id AS doctor_user_id
+     FROM appointments a
+     JOIN patient_profiles pp ON pp.id = a.patient_id
+     JOIN doctor_profiles dp ON dp.id = a.doctor_id
+     WHERE a.id = :appointmentId`,
+    {
+      replacements: { appointmentId },
+      type: QueryTypes.SELECT,
+    },
+  );
+
+  return appointment ?? null;
+};
+
 const toPaymentDTO = (payment) => {
   const value = payment.toJSON ? payment.toJSON() : payment;
   return {
@@ -74,26 +101,26 @@ const toPaymentDTO = (payment) => {
   };
 };
 
-const toPaymentHistoryDTO = (payment) => {
-  const value = payment.toJSON ? payment.toJSON() : payment;
-  return {
-    id: value.id,
-    appointment_id: value.appointment_id,
-    patient_id: value.patient_id,
-    doctor_id: value.doctor_id,
-    package_id: value.package_id,
-    provider: value.provider,
-    transaction_id: value.transaction_id,
-    amount: Number(value.amount) / 100,
-    amount_paisa: Number(value.amount),
-    currency: value.currency,
-    status: value.status,
-    expires_at: value.expires_at,
-    paid_at: value.paid_at,
-    created_at: value.createdAt,
-    updated_at: value.updatedAt,
-  };
-};
+// const toPaymentHistoryDTO = (payment) => {
+//   const value = payment.toJSON ? payment.toJSON() : payment;
+//   return {
+//     id: value.id,
+//     appointment_id: value.appointment_id,
+//     patient_id: value.patient_id,
+//     doctor_id: value.doctor_id,
+//     package_id: value.package_id,
+//     provider: value.provider,
+//     transaction_id: value.transaction_id,
+//     amount: Number(value.amount) / 100,
+//     amount_paisa: Number(value.amount),
+//     currency: value.currency,
+//     status: value.status,
+//     expires_at: value.expires_at,
+//     paid_at: value.paid_at,
+//     created_at: value.createdAt,
+//     updated_at: value.updatedAt,
+//   };
+// };
 
 const setAppointmentCancelled = async (appointmentId, reason, transaction) => {
   await sequelize.query(
@@ -278,7 +305,11 @@ const updatePaymentFromLookup = async (paymentId, lookupResponse) =>
           transaction,
         },
       );
-      return { ...toPaymentDTO(payment), appointment_status: appointments?.status ?? '' };
+      return {
+        ...toPaymentDTO(payment),
+        appointment_status: appointments?.status ?? '',
+        appointment_just_confirmed: false,
+      };
     }
 
     const normalizedStatus = String(lookupResponse.status || '').toLowerCase();
@@ -299,13 +330,13 @@ const updatePaymentFromLookup = async (paymentId, lookupResponse) =>
       update.paid_at = new Date();
     }
     await payment.update(update, { transaction });
-
+    let appointmentJustConfirmed = false;
     if (status === 'COMPLETED') {
       const [appointment] = await sequelize.query(
         `SELECT id, status, hold_expires_at
-   FROM appointments
-   WHERE id = :appointmentId
-   FOR UPDATE`,
+            FROM appointments
+            WHERE id = :appointmentId
+            FOR UPDATE`,
         {
           replacements: {
             appointmentId: payment.appointment_id,
@@ -351,6 +382,7 @@ const updatePaymentFromLookup = async (paymentId, lookupResponse) =>
               transaction,
             },
           );
+          appointmentJustConfirmed = true;
         }
       }
     } else if (['FAILED', 'CANCELLED', 'EXPIRED'].includes(status)) {
@@ -369,7 +401,11 @@ const updatePaymentFromLookup = async (paymentId, lookupResponse) =>
         transaction,
       },
     );
-    return { ...toPaymentDTO(payment), appointment_status: appointments?.status ?? '' };
+    return {
+      ...toPaymentDTO(payment),
+      appointment_status: appointments?.status ?? '',
+      appointment_just_confirmed: appointmentJustConfirmed,
+    };
   });
 
 export const verifyPayment = async (pidx) => {
@@ -421,7 +457,42 @@ export const verifyPayment = async (pidx) => {
     throw new AppError(13, 'Khalti payment details do not match the stored transaction');
   }
 
-  return updatePaymentFromLookup(payment.id, result);
+  const verifiedPayment = await updatePaymentFromLookup(payment.id, result);
+
+  if (
+    verifiedPayment.appointment_just_confirmed &&
+    verifiedPayment.appointment_status === 'CONFIRMED'
+  ) {
+    try {
+      const recipients = await getAppointmentUserIds(verifiedPayment.appointment_id);
+      if (recipients) {
+        await Promise.all([
+          sendNotification({
+            user_id: Number(recipients.patient_user_id),
+            type: 'APPOINTMENT_CONFIRMED',
+            title: 'Appointment Confirmed',
+            body: 'Your appointment has been confirmed after successful payment.',
+            data: JSON.stringify({
+              appoitment_id: verifiedPayment.appointment_id,
+            }),
+          }),
+          sendNotification({
+            user_id: Number(recipients.doctor_user_id),
+            type: 'NEW_APPOINTMENT_CONFIRMED',
+            title: 'New Appointment',
+            body: 'A patient has booked an appointment with you',
+            data: JSON.stringify({
+              appoitment_id: verifiedPayment.appointment_id,
+            }),
+          }),
+        ]);
+      }
+    } catch (error) {
+      // console.error('Error sending appointment confirmation notifications:', error.message);
+    }
+  }
+  // const { appointment_just_confirmed, ...paymentDTO } = verifiedPayment;
+  // return paymentResponse;
 };
 
 export const getPaymentHistory = async ({

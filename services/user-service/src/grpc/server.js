@@ -13,6 +13,7 @@ import {
   getAccountDeletionRequestsHandler,
   reviewAccountDeletionHandler,
   selectappointmentHandler,
+  getUsersByRoleHandler,
 } from './handlers/user.handler.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -41,6 +42,7 @@ grpcServer.addService(userProto.UserService.service, {
   requestAccountDeletion: requestAccountDeletionHandler,
   getAccountDeletionRequests: getAccountDeletionRequestsHandler,
   reviewAccountDeletion: reviewAccountDeletionHandler,
+  getUsersByRole: getUsersByRoleHandler,
   selectappointment: selectappointmentHandler,
 });
 
