@@ -1,0 +1,43 @@
+import grpc from '@grpc/grpc-js';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { loadProto } from '../../../../shared/grpc/proto-loader.js';
+import {
+  endChatRoomHandler,
+  getChatHistoryHandler,
+  getChatRoomsHandler,
+  startChatRoomHandler,
+} from './handlers/chatHandlers.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const chatProtoPath = path.join(__dirname, '../../../../shared/proto/chat.proto');
+const chatProto = loadProto(chatProtoPath).Chat;
+
+const grpcServer = new grpc.Server();
+
+grpcServer.addService(chatProto.ChatService.service, {
+  getChatRooms: getChatRoomsHandler,
+  getChatHistory: getChatHistoryHandler,
+  startChatRoom: startChatRoomHandler,
+  endChatRoom: endChatRoomHandler,
+});
+
+const CHAT_GRPC_URL = process.env.GRPC_CHAT_SERVICE_URL;
+
+const startGrpcServer = () =>
+  new Promise((resolve, reject) => {
+    grpcServer.bindAsync(CHAT_GRPC_URL, grpc.ServerCredentials.createInsecure(), (error, port) => {
+      if (error) {
+        console.error('Failed to start Chat gRPC server:', error);
+        reject(error);
+        process.exit(1);
+      }
+
+      console.log(`Chat gRPC server running on port ${port}`);
+      resolve(port);
+    });
+  });
+
+export default startGrpcServer;
