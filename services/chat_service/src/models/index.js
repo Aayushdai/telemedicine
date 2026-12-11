@@ -1,5 +1,9 @@
-import ChatRoomModel from './chatRoom.model.js';
-import ChatMessageModel from './chatMessage.model.js';
+import sequelize from '../../../../shared/config/database.js';
+import defineChatRoom from './chatRoom.model.js';
+import defineChatMessage from './chatMessage.model.js';
+
+const ChatRoomModel = defineChatRoom(sequelize);
+const ChatMessageModel = defineChatMessage(sequelize);
 
 ChatRoomModel.hasMany(ChatMessageModel, {
   foreignKey: 'chat_room_id',

@@ -1,26 +1,29 @@
-import { createServer } from 'http';
-import { Server } from 'socket.io';
+import './config/env.js';
+import http from 'node:http';
+
 import app from './app.js';
+import sequelize from '../../../shared/config/database.js';
+import startGrpcServer from './grpc/server.js';
+import initSocketServer from './sockets/index.js';
 
-const PORT = process.env.PORT || 5000;
+const httpServer = http.createServer(app);
+initSocketServer(httpServer);
 
-const httpServer = createServer(app);
+const startServer = async () => {
+  try {
+    await sequelize.authenticate();
 
-const io = new Server(httpServer, {
-  cors: {
-    origin: '*',
-    methods: ['GET', 'POST'],
-  },
-});
+    console.log('Chat Service database connected successfully');
 
-io.on('connection', (socket) => {
-  console.log(`User connected: ${socket.id}`);
+    httpServer.listen(process.env.CHAT_SERVICE_PORT, () => {
+      console.log(`Chat Service is running on port ${process.env.CHAT_SERVICE_PORT}`);
+    });
 
-  socket.on('disconnect', () => {
-    console.log(`User disconnected: ${socket.id}`);
-  });
-});
+    await startGrpcServer();
+  } catch (error) {
+    console.error('Chat Service startup failed:', error.message);
+    process.exit(1);
+  }
+};
 
-httpServer.listen(PORT, () => {
-  console.log(`Chat service is running on port ${PORT}`);
-});
+startServer();

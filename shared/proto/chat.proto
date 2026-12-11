@@ -1,0 +1,87 @@
+syntax = "proto3";
+
+package Chat;
+
+service ChatService {
+  rpc getChatRooms (GetChatRoomsRequest) returns (GetChatRoomsResponse);
+  rpc getChatHistory (GetChatHistoryRequest) returns (GetChatHistoryResponse);
+  rpc startChatRoom (ChatRoomActionRequest) returns (ChatRoomActionResponse);
+  rpc endChatRoom (ChatRoomActionRequest) returns (ChatRoomActionResponse);
+}
+
+message ChatRoomActionRequest {
+  int32 chat_room_id = 1;
+  int32 user_id = 2;
+}
+
+message ChatRoomActionResponse {
+  ChatRoom chat_room = 1;
+}
+
+message GetChatRoomsRequest {
+  int32 user_id = 1;
+  int32 offset = 2;
+  int32 limit = 3;
+}
+
+message ChatRoomItem {
+  int32 id = 1;
+  int32 appointment_id = 2;
+  string package_name = 3;
+  string doctor_name = 4;
+  string status = 5;
+  string appointment_status = 6;
+  string starts_at = 7;
+  string ends_at = 8;
+  string patient_name = 9;
+}
+
+message GetChatRoomsResponse {
+  repeated ChatRoomItem chat_rooms = 1;
+  Pagination pagination = 2;
+}
+
+message ChatRoom {
+  int32 id = 1;
+  int32 appointment_id = 2;
+  string status = 3;
+  string started_at = 4;
+  string ended_at = 5;
+  string created_at = 6;
+  string updated_at = 7;
+  string patient_name = 8;
+  string doctor_name = 9;
+}
+
+message GetChatHistoryRequest {
+  int32 appointment_id = 1;
+  int32 user_id = 2;
+  int32 offset = 3;
+  int32 limit = 4;
+}
+
+message ChatMessage {
+  int32 id = 1;
+  int32 chat_room_id = 2;
+  int32 appointment_id = 3;
+  int32 sender_id = 4;
+  string content = 5;
+  string created_at = 6;
+  string updated_at = 7;
+  bool is_mine = 8;
+  string sender_role = 9;
+}
+
+message Pagination {
+  int32 total = 1;
+  int32 limit = 2;
+  int32 offset = 3;
+  bool hasNextPage = 4;
+  bool hasPreviousPage = 5;
+}
+
+message GetChatHistoryResponse {
+  ChatRoom chat_room = 1;
+  repeated ChatMessage messages = 2;
+  Pagination pagination = 3;
+}

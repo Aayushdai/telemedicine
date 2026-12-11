@@ -21,6 +21,9 @@ export const clients = {
   doctor: {},
   appointment: {},
   availability: {},
+  payment: {},
+  notification: {},
+  chat: {},
 };
 
 const clientModules = {
@@ -29,6 +32,9 @@ const clientModules = {
   doctor: 'doctor',
   appointment: 'appointment',
   availability: 'doctorAvailibility',
+  payment: 'payment',
+  notification: 'notification',
+  chat: 'chat',
 };
 
 for (const [name, moduleName] of Object.entries(clientModules)) {

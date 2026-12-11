@@ -10,7 +10,7 @@
     "services/user-service",
     "services/doctor-service",
     "services/appointment-service",
-    "services/consultant-service",
+    "services/chat_service",
     "services/payment-service",
     "services/admin-service",
     "services/notification-service"
