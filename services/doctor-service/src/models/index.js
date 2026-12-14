@@ -4,6 +4,7 @@ import DoctorProfile from './DoctorProfile.js';
 import Appointment from './Appointment.js';
 import DoctorPackage from './Doctor-Package.js';
 import DoctorAvailability from './DoctorAvailability.js';
+import PackageReview from './PackageReview.js';
 
 DoctorApplication.belongsTo(Specialization, {
   foreignKey: 'specialization_id',
@@ -75,6 +76,26 @@ DoctorPackage.hasMany(Appointment, {
   as: 'appointments',
 });
 
+PackageReview.belongsTo(DoctorPackage, {
+  foreignKey: 'package_id',
+  as: 'doctorPackage',
+});
+
+DoctorPackage.hasMany(PackageReview, {
+  foreignKey: 'package_id',
+  as: 'reviews',
+});
+
+PackageReview.belongsTo(Appointment, {
+  foreignKey: 'appointment_id',
+  as: 'appointment',
+});
+
+Appointment.hasOne(PackageReview, {
+  foreignKey: 'appointment_id',
+  as: 'review',
+});
+
 export {
   DoctorApplication,
   Specialization,
@@ -82,4 +103,5 @@ export {
   Appointment,
   DoctorPackage,
   DoctorAvailability,
+  PackageReview,
 };

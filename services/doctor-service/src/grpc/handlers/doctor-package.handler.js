@@ -3,11 +3,18 @@ import {
   createDoctorPackage,
   deactivateDoctorPackage,
   getApprovedDoctorPackages,
+  getDoctorPackageById,
   getDoctorPackages,
   getMyDoctorPackage,
   reviewDoctorPackage,
   updateDoctorPackage,
 } from '../../services/doctor.packages.js';
+import {
+  createPackageReview,
+  deletePackageReview,
+  getPackageReviewSection,
+  updatePackageReview,
+} from '../../services/package-review.service.js';
 
 const packageResponse = (status, message, data, pagination) => ({
   status: String(status),
@@ -27,7 +34,7 @@ export const createDoctorPackageHandler = async (call, callback) => {
 
 export const getMyDoctorPackageHandler = async (call, callback) => {
   try {
-    const response = await getMyDoctorPackage(call.request.user_id);
+    const response = await getMyDoctorPackage(call.request);
     return callback(null, packageResponse(200, 'Doctor package retrieved successfully', response));
   } catch (error) {
     return grpcErrorHandler(error, callback);
@@ -96,6 +103,71 @@ export const getApprovedDoctorPackagesHandler = async (call, callback) => {
         response.pagination,
       ),
     );
+  } catch (error) {
+    return grpcErrorHandler(error, callback);
+  }
+};
+
+export const getDoctorPackageByIdHandler = async (call, callback) => {
+  try {
+    const response = await getDoctorPackageById(call.request);
+    return callback(null, packageResponse(200, 'Doctor package retrieved successfully', response));
+  } catch (error) {
+    return grpcErrorHandler(error, callback);
+  }
+};
+
+export const getPackageReviewsHandler = async (call, callback) => {
+  try {
+    const response = await getPackageReviewSection(call.request);
+    return callback(
+      null,
+      packageResponse(
+        200,
+        'Package reviews retrieved successfully',
+        response.data,
+        response.pagination,
+      ),
+    );
+  } catch (error) {
+    return grpcErrorHandler(error, callback);
+  }
+};
+
+export const createPackageReviewHandler = async (call, callback) => {
+  try {
+    const response = await createPackageReview(call.request);
+    return callback(null, {
+      status: 201,
+      message: 'Review submitted successfully',
+      data: JSON.stringify(response),
+    });
+  } catch (error) {
+    return grpcErrorHandler(error, callback);
+  }
+};
+
+export const updatePackageReviewHandler = async (call, callback) => {
+  try {
+    const response = await updatePackageReview(call.request);
+    return callback(null, {
+      status: 200,
+      message: 'Review updated successfully',
+      data: JSON.stringify(response),
+    });
+  } catch (error) {
+    return grpcErrorHandler(error, callback);
+  }
+};
+
+export const deletePackageReviewHandler = async (call, callback) => {
+  try {
+    const response = await deletePackageReview(call.request);
+    return callback(null, {
+      status: 200,
+      message: 'Review deleted successfully',
+      data: JSON.stringify(response),
+    });
   } catch (error) {
     return grpcErrorHandler(error, callback);
   }

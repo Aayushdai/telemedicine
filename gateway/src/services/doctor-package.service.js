@@ -11,14 +11,51 @@ export const createDoctorPackage = (packageData) => {
   });
 };
 
-export const getMyDoctorPackage = (user_id) => {
+export const getMyDoctorPackage = (user_id, { offset = 0, limit = 10 } = {}) => {
   return new Promise((resolve, reject) => {
-    doctorClient.getMyDoctorPackage({ user_id }, (error, response) => {
-      if (error) {
-        return reject(error);
-      }
-      resolve(response);
-    });
+    doctorClient.getMyDoctorPackage(
+      { user_id, offset: Number(offset), limit: Number(limit) },
+      (error, response) => {
+        if (error) {
+          return reject(error);
+        }
+        resolve(response);
+      },
+    );
+  });
+};
+
+export const getDoctorPackageById = ({ package_id }) => {
+  return new Promise((resolve, reject) => {
+    doctorClient.getDoctorPackageById(
+      {
+        package_id: Number(package_id),
+      },
+      (error, response) => {
+        if (error) {
+          return reject(error);
+        }
+        resolve(response);
+      },
+    );
+  });
+};
+
+export const getPackageReviews = ({ package_id, offset = 0, limit = 10 }) => {
+  return new Promise((resolve, reject) => {
+    doctorClient.getPackageReviews(
+      {
+        package_id: Number(package_id),
+        offset: Number(offset),
+        limit: Number(limit),
+      },
+      (error, response) => {
+        if (error) {
+          return reject(error);
+        }
+        resolve(response);
+      },
+    );
   });
 };
 

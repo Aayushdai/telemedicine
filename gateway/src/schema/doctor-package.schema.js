@@ -24,6 +24,21 @@ export const doctorPackageReviewParamsSchema = z.object({
   packageId: z.coerce.number().int().positive(),
 });
 
+export const packageReviewIdParamsSchema = z.object({
+  reviewId: z.coerce.number().int().positive(),
+});
+
+export const createPackageReviewBodySchema = z.object({
+  appointment_id: z.coerce.number().int().positive(),
+  rating: z.coerce.number().int().min(1).max(5),
+  review: z.string().trim().min(1).max(5000),
+});
+
+export const updatePackageReviewBodySchema = z.object({
+  rating: z.coerce.number().int().min(1).max(5),
+  review: z.string().trim().min(1).max(5000),
+});
+
 export const doctorPackageReviewBodySchema = z
   .object({
     status: z.enum(['APPROVED', 'REJECTED']),

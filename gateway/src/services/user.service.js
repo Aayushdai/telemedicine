@@ -90,84 +90,26 @@ export const cancelmyappointment = (id, patientId, cancellationReason) => {
     cancellation_reason: cancellationReason,
   });
 };
-// export
-//   try {
-//     const { doctor_id, limit, status } = req.query;
 
-//     const response = await seeallappointmentService(
-//       Number(doctor_id),
-//       Number(limit),
-//       status
-//     );
+export const createPackageReview = ({ user_id, package_id, appointment_id, rating, review }) =>
+  callUserService('createPackageReview', {
+    user_id: Number(user_id),
+    package_id: Number(package_id),
+    appointment_id: Number(appointment_id),
+    rating: Number(rating),
+    review,
+  });
 
-//     return sucessResponse(
-//       res,
-//       200,
-//       'Appointments retrieved successfully',
-//       response.appointments
-//     );
-//   } catch (error) {
-//     return forwardError(error, next);
-//   }
-// };
+export const updatePackageReview = ({ user_id, review_id, rating, review }) =>
+  callUserService('updatePackageReview', {
+    user_id: Number(user_id),
+    review_id: Number(review_id),
+    rating: Number(rating),
+    review,
+  });
 
-// export const selectappointment = async (req, res, next) => {
-//   try {
-//     const { appointmentId, status, reason } = req.body;
-
-//     const response = await selectappointmentService(
-//       Number(appointmentId),
-//       Number(req.user.userId),
-//       status,
-//       reason
-//     );
-
-//     return sucessResponse(
-//       res,
-//       201,
-//       'Appointment booked successfully',
-//       response
-//     );
-//   } catch (error) {
-//     return forwardError(error, next);
-//   }
-// };
-
-// export const myappointment = async (req, res, next) => {
-//   try {
-//     const response = await myappointmentService(
-//       Number(req.user.userId),
-//       Number(req.query.offset),
-//       Number(req.query.limit)
-//     );
-
-//     return sucessResponse(
-//       res,
-//       200,
-//       'My appointments retrieved successfully',
-//       response.appointments
-//     );
-//   } catch (error) {
-//     return forwardError(error, next);
-//   }
-// };
-
-// export const cancelmyappointment = async (req, res, next) => {
-//   try {
-//     const { appointmentId, cancellationReason } = req.body;
-
-//     const response = await cancelmyappointmentService(
-//       Number(appointmentId),
-//       cancellationReason
-//     );
-
-//     return sucessResponse(
-//       res,
-//       200,
-//       'Appointment cancellation requested successfully',
-//       response
-//     );
-//   } catch (error) {
-//     return forwardError(error, next);
-//   }
-// };
+export const deletePackageReview = ({ user_id, review_id }) =>
+  callUserService('deletePackageReview', {
+    user_id: Number(user_id),
+    review_id: Number(review_id),
+  });

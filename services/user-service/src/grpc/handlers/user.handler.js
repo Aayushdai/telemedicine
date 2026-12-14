@@ -8,13 +8,14 @@ import {
   requestAccountDeletion,
   getAccountDeletionRequests,
   reviewAccountDeletion,
-  // seeallappointment,
-  // selectappointment,
-  // myappointment,
-  // cancelmyappointment,
 } from '../../services/User.service.js';
 import { grpcErrorHandler } from '../../../../../shared/utils/grpcErrorHandler.js';
 import { bookAppointment } from '../../services/finddoctoravailiability.service.js';
+import {
+  createPackageReview,
+  deletePackageReview,
+  updatePackageReview,
+} from '../../services/packageReview.service.js';
 
 export const getAllUsersHandler = async (call, callback) => {
   try {
@@ -100,14 +101,6 @@ export const reviewAccountDeletionHandler = async (call, callback) => {
     return grpcErrorHandler(error, callback);
   }
 };
-// export const seeallappointmentHandler = async (call, callback) => {
-//   try {
-//     const response = await seeallappointment(call.request.doctor_id);
-//     return callback(null, response);
-//   } catch (error) {
-//     return grpcErrorHandler(error, callback);
-//   }
-// };
 
 export const selectappointmentHandler = async (call, callback) => {
   try {
@@ -118,24 +111,29 @@ export const selectappointmentHandler = async (call, callback) => {
   }
 };
 
-// export const myappointmentHandler = async (call, callback) => {
-//   try {
-//     const response = await myappointment(call.request.patient_id);
-//     return callback(null, response);
-//   } catch (error) {
-//     return grpcErrorHandler(error, callback);
-//   }
-// };
+export const createPackageReviewHandler = async (call, callback) => {
+  try {
+    const response = await createPackageReview(call.request);
+    return callback(null, response);
+  } catch (error) {
+    return grpcErrorHandler(error, callback);
+  }
+};
 
-// export const cancelmyappointmentHandler = async (call, callback) => {
-//   try {
-//     const response = await cancelmyappointment(
-//       call.request.id,
-//       call.request.patient_id,
-//       call.request.cancellation_reason
-//     );
-//     return callback(null, response);
-//   } catch (error) {
-//     return grpcErrorHandler(error, callback);
-//   }
-// };
+export const updatePackageReviewHandler = async (call, callback) => {
+  try {
+    const response = await updatePackageReview(call.request);
+    return callback(null, response);
+  } catch (error) {
+    return grpcErrorHandler(error, callback);
+  }
+};
+
+export const deletePackageReviewHandler = async (call, callback) => {
+  try {
+    const response = await deletePackageReview(call.request);
+    return callback(null, response);
+  } catch (error) {
+    return grpcErrorHandler(error, callback);
+  }
+};
