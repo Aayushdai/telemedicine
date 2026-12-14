@@ -19,6 +19,11 @@ const getPatientProfileId = async (userId) => {
   return patientProfile.id;
 };
 
+const formatUserReviewResponse = (response) => ({
+  ...response,
+  data: typeof response.data === 'string' ? response.data : JSON.stringify(response.data),
+});
+
 export const createPackageReview = async ({
   user_id,
   package_id,
@@ -45,31 +50,34 @@ export const createPackageReview = async ({
     throw new AppError(7, 'You can only review after the consultation is completed');
   }
 
-  return createPackageReviewInDoctorService({
+  const response = await createPackageReviewInDoctorService({
     package_id: Number(package_id),
     appointment_id: Number(appointment_id),
     patient_id: Number(patientId),
     rating: Number(rating),
     review,
   });
+  return formatUserReviewResponse(response);
 };
 
 export const updatePackageReview = async ({ user_id, review_id, rating, review }) => {
   const patientId = await getPatientProfileId(user_id);
 
-  return updatePackageReviewInDoctorService({
+  const response = await updatePackageReviewInDoctorService({
     review_id: Number(review_id),
     patient_id: Number(patientId),
     rating: Number(rating),
     review,
   });
+  return formatUserReviewResponse(response);
 };
 
 export const deletePackageReview = async ({ user_id, review_id }) => {
   const patientId = await getPatientProfileId(user_id);
 
-  return deletePackageReviewInDoctorService({
+  const response = await deletePackageReviewInDoctorService({
     review_id: Number(review_id),
     patient_id: Number(patientId),
   });
+  return formatUserReviewResponse(response);
 };

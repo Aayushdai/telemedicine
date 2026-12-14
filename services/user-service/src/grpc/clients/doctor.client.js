@@ -10,14 +10,14 @@ const PROTO_PATH = path.resolve(__dirname, '../../../../../shared/proto/doctor.p
 
 const doctorProto = loadProto(PROTO_PATH).Doctor;
 
-const doctorClient = new doctorProto.DoctorService(
+const packageReviewClient = new doctorProto.PackageReviewService(
   process.env.GRPC_DOCTOR_SERVICE_URL,
   grpc.credentials.createInsecure(),
 );
 
-const callDoctorService = (method, request) =>
+const callPackageReviewService = (method, request) =>
   new Promise((resolve, reject) => {
-    doctorClient[method](request, (error, response) => {
+    packageReviewClient[method](request, (error, response) => {
       if (error) {
         if (typeof error.code === 'number') {
           return reject(new AppError(error.code, error.details || error.message));
@@ -29,10 +29,10 @@ const callDoctorService = (method, request) =>
   });
 
 export const createPackageReviewInDoctorService = (payload) =>
-  callDoctorService('createPackageReview', payload);
+  callPackageReviewService('createPackageReview', payload);
 
 export const updatePackageReviewInDoctorService = (payload) =>
-  callDoctorService('updatePackageReview', payload);
+  callPackageReviewService('updatePackageReview', payload);
 
 export const deletePackageReviewInDoctorService = (payload) =>
-  callDoctorService('deletePackageReview', payload);
+  callPackageReviewService('deletePackageReview', payload);
