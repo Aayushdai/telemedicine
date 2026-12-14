@@ -13,6 +13,9 @@ import {
   getAccountDeletionRequestsHandler,
   reviewAccountDeletionHandler,
   selectappointmentHandler,
+  createPackageReviewHandler,
+  updatePackageReviewHandler,
+  deletePackageReviewHandler,
 } from './handlers/user.handler.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -26,7 +29,6 @@ const APPOINTMENT_PROTO_PATH = path.resolve(
   __dirname,
   '../../../../shared/proto/appointment.proto',
 );
-// const appointmentProto = loadProto(APPOINTMENT_PROTO_PATH).Appointment;
 
 // Create ONE gRPC server
 const grpcServer = new grpc.Server();
@@ -42,6 +44,9 @@ grpcServer.addService(userProto.UserService.service, {
   getAccountDeletionRequests: getAccountDeletionRequestsHandler,
   reviewAccountDeletion: reviewAccountDeletionHandler,
   selectappointment: selectappointmentHandler,
+  createPackageReview: createPackageReviewHandler,
+  updatePackageReview: updatePackageReviewHandler,
+  deletePackageReview: deletePackageReviewHandler,
 });
 
 // Start gRPC server

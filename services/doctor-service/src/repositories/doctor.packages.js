@@ -41,6 +41,12 @@ export const getDoctorPackageByProfileId = async (doctorProfileId) =>
 export const getDoctorPackageById = async (doctorPackageId) =>
   DoctorPackage.findByPk(doctorPackageId);
 
+export const getApprovedDoctorPackageById = async (doctorPackageId) =>
+  DoctorPackage.findOne({
+    where: { id: doctorPackageId, status: 'APPROVED' },
+    include: packageIncludes(),
+  });
+
 export const getDoctorPackage = async (doctorProfileId) =>
   DoctorPackage.findOne({
     where: { doctor_profile_id: doctorProfileId },

@@ -16,6 +16,35 @@ service UserService {
     rpc seeallappointment(seeallappointmentRequest) returns (seeallappointmentResponse);
     rpc myappointment(myappointmentRequest) returns (myappointmentResponse);
     rpc cancelmyappointment (cancelmyappointmentRequest) returns (cancelmyappointmentResponse);
+    rpc createPackageReview (UserCreatePackageReviewRequest) returns (UserPackageReviewResponse);
+    rpc updatePackageReview (UserUpdatePackageReviewRequest) returns (UserPackageReviewResponse);
+    rpc deletePackageReview (UserDeletePackageReviewRequest) returns (UserPackageReviewResponse);
+}
+
+message UserCreatePackageReviewRequest {
+    int32 user_id = 1;
+    int32 package_id = 2;
+    int32 appointment_id = 3;
+    int32 rating = 4;
+    string review = 5;
+}
+
+message UserUpdatePackageReviewRequest {
+    int32 user_id = 1;
+    int32 review_id = 2;
+    int32 rating = 3;
+    string review = 4;
+}
+
+message UserDeletePackageReviewRequest {
+    int32 user_id = 1;
+    int32 review_id = 2;
+}
+
+message UserPackageReviewResponse {
+    int32 status = 1;
+    string message = 2;
+    string data = 3;
 }
 
 message cancelmyappointmentRequest{

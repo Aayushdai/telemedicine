@@ -22,6 +22,12 @@ service DoctorService {
     rpc getDoctorPackages (DoctorPackageListRequest) returns (DoctorPackageResponse);
     rpc reviewDoctorPackage (ReviewDoctorPackageRequest) returns (DoctorPackageResponse);
     rpc getApprovedDoctorPackages (DoctorPackageListRequest) returns (DoctorPackageResponse);
+    rpc getDoctorPackageById (DoctorPackageByIdRequest) returns (DoctorPackageResponse);
+    rpc getPackageReviews (GetPackageReviewsRequest) returns (DoctorPackageResponse);
+
+    rpc createPackageReview (CreatePackageReviewRequest) returns (PackageReviewResponse);
+    rpc updatePackageReview (UpdatePackageReviewRequest) returns (PackageReviewResponse);
+    rpc deletePackageReview (DeletePackageReviewRequest) returns (PackageReviewResponse);
 
     rpc getDoctorAppointments (GetDoctorAppointmentsRequest) returns (GetDoctorAppointmentsResponse);
     rpc updateAppointmentStatus (UpdateAppointmentStatusRequest) returns (AppointmentResponse);
@@ -291,6 +297,44 @@ message DoctorPackageRequest {
 
 message DoctorPackageOwnerRequest {
     int32 user_id = 1;
+    int32 offset = 2;
+    int32 limit = 3;
+}
+
+message DoctorPackageByIdRequest {
+    int32 package_id = 1;
+}
+
+message GetPackageReviewsRequest {
+    int32 package_id = 1;
+    int32 offset = 2;
+    int32 limit = 3;
+}
+
+message CreatePackageReviewRequest {
+    int32 package_id = 1;
+    int32 appointment_id = 2;
+    int32 patient_id = 3;
+    int32 rating = 4;
+    string review = 5;
+}
+
+message UpdatePackageReviewRequest {
+    int32 review_id = 1;
+    int32 patient_id = 2;
+    int32 rating = 3;
+    string review = 4;
+}
+
+message DeletePackageReviewRequest {
+    int32 review_id = 1;
+    int32 patient_id = 2;
+}
+
+message PackageReviewResponse {
+    int32 status = 1;
+    string message = 2;
+    string data = 3;
 }
 
 message DoctorPackageListRequest {

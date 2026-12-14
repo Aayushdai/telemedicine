@@ -25,12 +25,17 @@ import {
 // Doctor package handlers
 import {
   createDoctorPackageHandler,
+  createPackageReviewHandler,
+  deletePackageReviewHandler,
   getMyDoctorPackageHandler,
   updateDoctorPackageHandler,
   deactivateDoctorPackageHandler,
+  getDoctorPackageByIdHandler,
   getDoctorPackagesHandler,
+  getPackageReviewsHandler,
   reviewDoctorPackageHandler,
   getApprovedDoctorPackagesHandler,
+  updatePackageReviewHandler,
 } from './handlers/doctor-package.handler.js';
 
 import {
@@ -77,6 +82,12 @@ grpcServer.addService(doctorProto.DoctorService.service, {
   getDoctorPackages: getDoctorPackagesHandler,
   reviewDoctorPackage: reviewDoctorPackageHandler,
   getApprovedDoctorPackages: getApprovedDoctorPackagesHandler,
+  getDoctorPackageById: getDoctorPackageByIdHandler,
+  getPackageReviews: getPackageReviewsHandler,
+
+  createPackageReview: createPackageReviewHandler,
+  updatePackageReview: updatePackageReviewHandler,
+  deletePackageReview: deletePackageReviewHandler,
 
   getDoctorAppointments: getDoctorAppointmentsHandler,
   updateAppointmentStatus: updateAppointmentStatusHandler,

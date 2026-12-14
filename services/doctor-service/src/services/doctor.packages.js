@@ -4,6 +4,7 @@ import { getUserInfoBatch } from '../grpc/clients/user.client.js';
 import {
   createDoctorPackage as createDoctorPackageRecord,
   deactivateDoctorPackage as deactivateDoctorPackageRecord,
+  getApprovedDoctorPackageById as getApprovedDoctorPackageByIdRecord,
   getApprovedDoctorPackages as getApprovedDoctorPackageRecords,
   getDoctorPackage,
   getDoctorPackages as getDoctorPackageRecords,
@@ -11,6 +12,7 @@ import {
   reviewDoctorPackage as reviewDoctorPackageRecord,
   updateDoctorPackage as updateDoctorPackageRecord,
 } from '../repositories/doctor.packages.js';
+import { getReviewSummaryByPackageIds } from './package-review.service.js';
 
 const addUserInfoToPackages = (doctorPackages, users) => {
   const packageData = doctorPackages.map((doctorPackage) => doctorPackage.toJSON());
@@ -73,14 +75,43 @@ export const createDoctorPackage = async (request) => {
   return packageData;
 };
 
-export const getMyDoctorPackage = async (userId) => {
+const enrichPackagesWithUserAndReviews = async (rows) => {
+  if (rows.length === 0) {
+    return [];
+  }
+
+  const userIds = [...new Set(rows.map(({ doctorProfile }) => doctorProfile.user_id))];
+  const packageIds = rows.map((pkg) => pkg.id);
+  const [users, reviewSummaryByPackageId] = await Promise.all([
+    userIds.length > 0 ? getUserInfoBatch(userIds) : [],
+    getReviewSummaryByPackageIds(packageIds),
+  ]);
+
+  return addUserInfoToPackages(rows, users).map((pkg) => ({
+    ...pkg,
+    review: reviewSummaryByPackageId.get(pkg.id) ?? { average: 0, total_reviews: 0 },
+  }));
+};
+
+export const getMyDoctorPackage = async (request) => {
+  const userId = typeof request === 'object' ? request.user_id : request;
+
   const doctorProfileId = await getDoctorProfileId(userId, 5, 'Doctor package not found');
   const doctorPackage = await getDoctorPackage(doctorProfileId);
   if (!doctorPackage) {
     throw new AppError(5, 'Doctor package not found');
   }
-  const users = await getUserInfoBatch([doctorPackage.doctorProfile.user_id]);
-  const [packageData] = addUserInfoToPackages([doctorPackage], users);
+  const [packageData] = await enrichPackagesWithUserAndReviews([doctorPackage]);
+  return packageData;
+};
+
+export const getDoctorPackageById = async ({ package_id }) => {
+  const doctorPackage = await getApprovedDoctorPackageByIdRecord(package_id);
+  if (!doctorPackage) {
+    throw new AppError(5, 'Doctor package not found');
+  }
+
+  const [packageData] = await enrichPackagesWithUserAndReviews([doctorPackage]);
   return packageData;
 };
 
@@ -112,10 +143,8 @@ export const deactivateDoctorPackage = async (userId) => {
 
 export const getDoctorPackages = async (request) => {
   const { count, rows } = await getDoctorPackageRecords(request);
-  const userIds = [...new Set(rows.map(({ doctorProfile }) => doctorProfile.user_id))];
-  const users = userIds.length > 0 ? await getUserInfoBatch(userIds) : [];
   return {
-    data: addUserInfoToPackages(rows, users),
+    data: await enrichPackagesWithUserAndReviews(rows),
     pagination: createPagination(count, rows, request.limit, request.offset),
   };
 };
@@ -130,10 +159,8 @@ export const reviewDoctorPackage = async (request) => {
 
 export const getApprovedDoctorPackages = async (request) => {
   const { count, rows } = await getApprovedDoctorPackageRecords(request);
-  const userIds = [...new Set(rows.map(({ doctorProfile }) => doctorProfile.user_id))];
-  const users = userIds.length > 0 ? await getUserInfoBatch(userIds) : [];
   return {
-    data: addUserInfoToPackages(rows, users),
+    data: await enrichPackagesWithUserAndReviews(rows),
     pagination: createPagination(count, rows, request.limit, request.offset),
   };
 };

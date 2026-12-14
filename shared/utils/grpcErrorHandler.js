@@ -9,6 +9,13 @@ export const grpcErrorHandler = (err, callback) => {
     });
   }
 
+  if (typeof err?.code === 'number') {
+    return callback({
+      code: err.code,
+      message: err.details || err.message || 'Internal server error',
+    });
+  }
+
   return callback({
     code: grpc.status.INTERNAL,
     message: err?.message || 'Internal server error',
