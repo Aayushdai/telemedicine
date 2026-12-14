@@ -42,7 +42,7 @@ export const getPackageAvailabilityHandler = async (call, callback) => {
     return callback(null, {
       status: 200,
       message: 'Package availability retrieved successfully',
-      data: JSON.stringify(result.days),
+      data: result.days,
       pagination: result.pagination,
       doctor_profile_id: result.doctorProfileId,
     });

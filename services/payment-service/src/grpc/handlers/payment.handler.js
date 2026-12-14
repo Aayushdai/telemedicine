@@ -9,7 +9,7 @@ const respond = (callback, message, value) =>
   callback(null, {
     status: 200,
     message,
-    data: JSON.stringify(value),
+    data: value,
   });
 
 export const initializePaymentHandler = async (call, callback) => {
@@ -36,8 +36,8 @@ export const getPaymentHistoryHandler = async (call, callback) => {
     return callback(null, {
       status: 200,
       message: 'Payment history retrieved',
-      data: JSON.stringify(result.payments),
-      pagination: JSON.stringify(result.pagination),
+      data: result.payments,
+      pagination: result.pagination,
     });
   } catch (error) {
     return grpcErrorHandler(error, callback);
