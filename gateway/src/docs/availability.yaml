@@ -113,7 +113,144 @@ paths:
           description: Package or doctor profile was not found.
         default:
           description: Upstream service error.
+  /api/v1/availability/create:
+    post:
+      tags:
+        - Availability
+      summary: Create doctor availability
+      description: Requires an authenticated DOCTOR user. The date must be in the future (Nepal time) and not overlap with existing availability.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AvailabilityInput'
+            example:
+              doctor_package_id: 12
+              available_date: '2026-12-20'
+              start_time: '09:00'
+              end_time: '12:00'
+      responses:
+        '201':
+          description: Doctor availability created successfully.
+          content:
+            application/json:
+              example:
+                sucess: true
+                message: Doctor availability created successfully
+        '400':
+          description: Invalid availability payload.
+        '401':
+          description: Authentication required.
+        '403':
+          description: Role not permitted.
+        '404':
+          description: Doctor profile or package not found.
+        '409':
+          description: Overlaps with existing availability.
+  /api/v1/availability/mine/update/{availabilityId}:
+    patch:
+      tags:
+        - Availability
+      summary: Update doctor availability
+      description: Requires an authenticated DOCTOR user who owns the availability slot.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: availabilityId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AvailabilityInput'
+            example:
+              doctor_package_id: 12
+              available_date: '2026-12-20'
+              start_time: '10:00'
+              end_time: '13:00'
+      responses:
+        '200':
+          description: Doctor availability updated successfully.
+          content:
+            application/json:
+              example:
+                sucess: true
+                message: Doctor availability updated successfully
+        '400':
+          description: Invalid availabilityId or body.
+        '401':
+          description: Authentication required.
+        '403':
+          description: Role not permitted.
+        '404':
+          description: Availability or doctor profile not found.
+        '409':
+          description: Overlaps with existing availability.
+  /api/v1/availability/mine/delete/{availabilityId}:
+    delete:
+      tags:
+        - Availability
+      summary: Delete doctor availability
+      description: Requires an authenticated DOCTOR user who owns the availability slot.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: availabilityId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '204':
+          description: Doctor availability deleted successfully.
+        '400':
+          description: Invalid availabilityId.
+        '401':
+          description: Authentication required.
+        '403':
+          description: Role not permitted.
+        '404':
+          description: Availability or doctor profile not found.
 components:
+  schemas:
+    TimeSlot:
+      type: object
+      properties:
+        start_time:
+          type: string
+          example: '09:30'
+        end_time:
+          type: string
+          example: '10:00'
+    AvailabilityInput:
+      type: object
+      required:
+        - doctor_package_id
+        - available_date
+        - start_time
+        - end_time
+      properties:
+        doctor_package_id:
+          type: integer
+          minimum: 1
+        available_date:
+          type: string
+          format: date
+        start_time:
+          type: string
+          pattern: '^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$'
+        end_time:
+          type: string
+          pattern: '^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$'
   securitySchemes:
     bearerAuth:
       type: http

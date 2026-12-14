@@ -1,0 +1,189 @@
+openapi: 3.0.3
+info:
+  title: Telemedicine Platform Payment API
+  version: 1.0.0
+  description: Khalti payment callback verification and role-scoped payment history endpoints.
+servers:
+  - url: /
+    description: Current gateway host
+tags:
+  - name: Payments
+    description: Payment verification and payment history.
+paths:
+  /api/v1/payments/khalti/callback:
+    get:
+      tags:
+        - Payments
+      summary: Verify Khalti payment callback
+      description: Verifies the Khalti payment using pidx and redirects to /api/v1/payments/ok.
+      parameters:
+        - name: pidx
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '302':
+          description: Payment verified and redirected to /api/v1/payments/ok.
+        '400':
+          description: Missing or invalid pidx query parameter.
+        '404':
+          description: Payment record not found.
+        default:
+          description: Khalti verification or upstream service error.
+  /api/v1/payments/history:
+    get:
+      tags:
+        - Payments
+      summary: Get payment history
+      description: >
+        Returns paginated payment history scoped to the authenticated user's role
+        (PATIENT sees their payments, DOCTOR sees payments for their consultations,
+        ADMIN sees all payments).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - ALL
+              - INITIATED
+              - PENDING
+              - COMPLETED
+              - FAILED
+              - CANCELLED
+              - EXPIRED
+              - REFUNDED
+        - name: from_date
+          in: query
+          description: Filter payments created on or after this date (YYYY-MM-DD).
+          schema:
+            type: string
+            format: date
+        - name: to_date
+          in: query
+          description: Filter payments created on or before this date (YYYY-MM-DD).
+          schema:
+            type: string
+            format: date
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: Payment history retrieved successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sucess:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PaymentHistoryItem'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+              example:
+                sucess: true
+                message: Payment history retrieved successfully
+                data:
+                  - package_name: General Consultation
+                    paid_by: Hari KC
+                    amount: 150000
+                    currency: NPR
+                    transaction_id: TXN-12345
+                    payment_status: COMPLETED
+                    appointment_status: CONFIRMED
+                    appointment_date: '2026-12-11'
+                    start_time: '10:00:00'
+                    end_time: '10:30:00'
+                pagination:
+                  total: 1
+                  limit: 20
+                  offset: 0
+                  hasNextPage: false
+                  hasPreviousPage: false
+        '400':
+          description: Invalid query filter or date range.
+        '401':
+          description: Authentication required.
+        '403':
+          description: Role not permitted.
+        '404':
+          description: Patient or doctor profile not found.
+  /api/v1/payments/ok:
+    get:
+      tags:
+        - Payments
+      summary: Payment success landing endpoint
+      responses:
+        '200':
+          description: Returns plain text confirmation.
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: Payment successful
+components:
+  schemas:
+    PaymentHistoryItem:
+      type: object
+      properties:
+        package_name:
+          type: string
+        paid_by:
+          type: string
+        amount:
+          type: integer
+          description: Amount in paisa.
+        currency:
+          type: string
+        transaction_id:
+          type: string
+        payment_status:
+          type: string
+          enum: [INITIATED, PENDING, COMPLETED, FAILED, CANCELLED, EXPIRED, REFUNDED]
+        appointment_status:
+          type: string
+        appointment_date:
+          type: string
+          format: date
+        start_time:
+          type: string
+        end_time:
+          type: string
+    Pagination:
+      type: object
+      properties:
+        total:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+        hasNextPage:
+          type: boolean
+        hasPreviousPage:
+          type: boolean
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

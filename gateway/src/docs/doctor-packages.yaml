@@ -30,9 +30,11 @@ paths:
                 message: Approved doctor packages retrieved successfully
                 data: []
                 pagination:
-                  offset: 0
-                  limit: 10
                   total: 0
+                  limit: 10
+                  offset: 0
+                  hasNextPage: false
+                  hasPreviousPage: false
         '400':
           $ref: '#/components/responses/BadRequest'
         default:
@@ -171,8 +173,242 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/UpstreamError'
+  /api/v1/doctor-packages/{packageId}:
+    get:
+      tags:
+        - Doctor Packages
+      summary: Get an approved doctor package by ID
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      responses:
+        '200':
+          description: Doctor package retrieved successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                sucess: true
+                message: Doctor package retrieved successfully
+                data:
+                  id: 7
+                  doctor_profile_id: 3
+                  title: General Consultation
+                  description: Focused medical consultation.
+                  consultation_type: VIDEO
+                  duration_minutes: 30
+                  consultation_fee: 1500
+                  status: APPROVED
+                  rejection_reason: ''
+                  is_active: true
+                  created_at: '2026-12-01T10:00:00.000Z'
+                  updated_at: '2026-12-01T10:00:00.000Z'
+                  doctorProfile:
+                    id: 3
+                    qualification: MD
+                    experience_years: 5
+                    bio: General physician
+                    specialization:
+                      name: General Medicine
+                      description: Primary care
+                    user_info:
+                      full_name: Dr. Sita Sharma
+                      gender: FEMALE
+                  review:
+                    average: 4.5
+                    total_reviews: 2
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/UpstreamError'
+  /api/v1/doctor-packages/{packageId}/reviews:
+    get:
+      tags:
+        - Doctor Packages
+      summary: Get paginated reviews for a doctor package
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - $ref: '#/components/parameters/Offset'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Package reviews retrieved successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                sucess: true
+                message: Package reviews retrieved successfully
+                data:
+                  average: 4.5
+                  total_reviews: 2
+                  reviews:
+                    - id: 1
+                      package_id: 7
+                      appointment_id: 40
+                      rating: 5
+                      review: Very helpful consultation
+                      created_at: '2026-12-10T10:00:00.000Z'
+                      updated_at: '2026-12-10T10:00:00.000Z'
+                pagination:
+                  total: 2
+                  limit: 10
+                  offset: 0
+                  hasNextPage: false
+                  hasPreviousPage: false
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/UpstreamError'
+    post:
+      tags:
+        - Doctor Packages
+      summary: Create a review for a completed appointment
+      description: Requires an authenticated PATIENT user whose appointment for this package is COMPLETED.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePackageReviewRequest'
+            example:
+              appointment_id: 40
+              rating: 5
+              review: Very helpful consultation
+      responses:
+        '201':
+          description: Review submitted successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                sucess: true
+                message: Review submitted successfully
+                data:
+                  id: 1
+                  package_id: 7
+                  appointment_id: 40
+                  rating: 5
+                  review: Very helpful consultation
+                  created_at: '2026-12-10T10:00:00.000Z'
+                  updated_at: '2026-12-10T10:00:00.000Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        default:
+          $ref: '#/components/responses/UpstreamError'
+  /api/v1/doctor-packages/reviews/{reviewId}:
+    patch:
+      tags:
+        - Doctor Packages
+      summary: Update a package review
+      description: Requires the authenticated PATIENT who created the review.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ReviewId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePackageReviewRequest'
+            example:
+              rating: 4
+              review: Updated review text
+      responses:
+        '200':
+          description: Review updated successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                sucess: true
+                message: Review updated successfully
+                data:
+                  id: 1
+                  package_id: 7
+                  appointment_id: 40
+                  rating: 4
+                  review: Updated review text
+                  created_at: '2026-12-10T10:00:00.000Z'
+                  updated_at: '2026-12-10T11:00:00.000Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/UpstreamError'
+    delete:
+      tags:
+        - Doctor Packages
+      summary: Delete a package review
+      description: Requires the authenticated PATIENT who created the review.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ReviewId'
+      responses:
+        '200':
+          description: Review deleted successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                sucess: true
+                message: Review deleted successfully
+                data:
+                  id: 1
+                  package_id: 7
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/UpstreamError'
 components:
   parameters:
+    PackageId:
+      name: packageId
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    ReviewId:
+      name: reviewId
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
     Offset:
       name: offset
       in: query
@@ -308,6 +544,38 @@ components:
           type: number
           minimum: 500
           maximum: 10000
+    CreatePackageReviewRequest:
+      type: object
+      required:
+        - appointment_id
+        - rating
+        - review
+      properties:
+        appointment_id:
+          type: integer
+          minimum: 1
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        review:
+          type: string
+          minLength: 1
+          maxLength: 1000
+    UpdatePackageReviewRequest:
+      type: object
+      required:
+        - rating
+        - review
+      properties:
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        review:
+          type: string
+          minLength: 1
+          maxLength: 1000
     ErrorResponse:
       type: object
       required:
