@@ -1,45 +1,14 @@
-import doctorClient from '../grpc/clients/doctor.client.js';
+import specializationClient from '../grpc/clients/specialization.client.js';
+import { callGrpc } from '../utils/callGrpc.js';
 
-export const getSpecializations = (data) => {
-  return new Promise((resolve, reject) => {
-    doctorClient.getSpecializations(data, (error, response) => {
-      if (error) {
-        return reject(error);
-      }
-      resolve(response);
-    });
-  });
-};
+export const getSpecializations = (data) =>
+  callGrpc(specializationClient, 'getSpecializations', data);
 
-export const addSpecialization = (data) => {
-  return new Promise((resolve, reject) => {
-    doctorClient.addSpecialization(data, (error, response) => {
-      if (error) {
-        return reject(error);
-      }
-      resolve(response);
-    });
-  });
-};
+export const addSpecialization = (data) =>
+  callGrpc(specializationClient, 'addSpecialization', data);
 
-export const updateSpecialization = (data) => {
-  return new Promise((resolve, reject) => {
-    doctorClient.updateSpecialization(data, (error, response) => {
-      if (error) {
-        return reject(error);
-      }
-      resolve(response);
-    });
-  });
-};
+export const updateSpecialization = (data) =>
+  callGrpc(specializationClient, 'updateSpecialization', data);
 
-export const deleteSpecialization = (data) => {
-  return new Promise((resolve, reject) => {
-    doctorClient.deleteSpecialization(data, (error, response) => {
-      if (error) {
-        return reject(error);
-      }
-      resolve(response);
-    });
-  });
-};
+export const deleteSpecialization = (data) =>
+  callGrpc(specializationClient, 'deleteSpecialization', data);

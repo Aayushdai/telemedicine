@@ -1,22 +1,15 @@
 import chatClient from '../grpc/clients/chat.client.js';
-
-const callChatService = (method, request) =>
-  new Promise((resolve, reject) => {
-    chatClient[method](request, (error, response) => {
-      if (error) return reject(error);
-      return resolve(response);
-    });
-  });
+import { callGrpc } from '../utils/callGrpc.js';
 
 export const getChatRooms = ({ userId, offset, limit }) =>
-  callChatService('getChatRooms', {
+  callGrpc(chatClient, 'getChatRooms', {
     user_id: Number(userId),
     offset: Number(offset),
     limit: Number(limit),
   });
 
 export const getChatHistory = ({ appointmentId, userId, offset, limit }) =>
-  callChatService('getChatHistory', {
+  callGrpc(chatClient, 'getChatHistory', {
     appointment_id: Number(appointmentId),
     user_id: Number(userId),
     offset: Number(offset),
@@ -24,13 +17,13 @@ export const getChatHistory = ({ appointmentId, userId, offset, limit }) =>
   });
 
 export const startChatRoom = ({ chatRoomId, userId }) =>
-  callChatService('startChatRoom', {
+  callGrpc(chatClient, 'startChatRoom', {
     chat_room_id: Number(chatRoomId),
     user_id: Number(userId),
   });
 
 export const endChatRoom = ({ chatRoomId, userId }) =>
-  callChatService('endChatRoom', {
+  callGrpc(chatClient, 'endChatRoom', {
     chat_room_id: Number(chatRoomId),
     user_id: Number(userId),
   });

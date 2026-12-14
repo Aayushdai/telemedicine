@@ -17,7 +17,8 @@ import {
 import { sucessResponse } from '../utils/apiResponse.js';
 import { forwardError } from '../utils/forwardError.js';
 
-const parsedData = (response) => JSON.parse(response.data);
+const parseUserReviewData = (response) =>
+  typeof response.data === 'string' ? JSON.parse(response.data) : response.data;
 
 export const createDoctorPackage = async (req, res, next) => {
   try {
@@ -25,7 +26,7 @@ export const createDoctorPackage = async (req, res, next) => {
       ...req.body,
       user_id: Number(req.user.userId),
     });
-    return sucessResponse(res, response.status, response.message, parsedData(response));
+    return sucessResponse(res, response.status, response.message, response.data);
   } catch (error) {
     return forwardError(error, next);
   }
@@ -34,7 +35,7 @@ export const createDoctorPackage = async (req, res, next) => {
 export const getMyDoctorPackage = async (req, res, next) => {
   try {
     const response = await getMyDoctorPackageService(Number(req.user.userId), req.query);
-    return sucessResponse(res, response.status, response.message, parsedData(response));
+    return sucessResponse(res, response.status, response.message, response.data);
   } catch (error) {
     return forwardError(error, next);
   }
@@ -45,7 +46,7 @@ export const getDoctorPackageById = async (req, res, next) => {
     const response = await getDoctorPackageByIdService({
       package_id: req.params.packageId,
     });
-    return sucessResponse(res, response.status, response.message, parsedData(response));
+    return sucessResponse(res, response.status, response.message, response.data);
   } catch (error) {
     return forwardError(error, next);
   }
@@ -62,7 +63,7 @@ export const getPackageReviews = async (req, res, next) => {
       res,
       response.status,
       response.message,
-      parsedData(response),
+      response.data,
       response.pagination,
     );
   } catch (error) {
@@ -76,7 +77,7 @@ export const updateDoctorPackage = async (req, res, next) => {
       ...req.body,
       user_id: Number(req.user.userId),
     });
-    return sucessResponse(res, response.status, response.message, parsedData(response));
+    return sucessResponse(res, response.status, response.message, response.data);
   } catch (error) {
     return forwardError(error, next);
   }
@@ -85,7 +86,7 @@ export const updateDoctorPackage = async (req, res, next) => {
 export const deactivateDoctorPackage = async (req, res, next) => {
   try {
     const response = await deactivateDoctorPackageService(Number(req.user.userId));
-    return sucessResponse(res, response.status, response.message, parsedData(response));
+    return sucessResponse(res, response.status, response.message, response.data);
   } catch (error) {
     return forwardError(error, next);
   }
@@ -98,7 +99,7 @@ export const getDoctorPackages = async (req, res, next) => {
       res,
       response.status,
       response.message,
-      parsedData(response),
+      response.data,
       response.pagination,
     );
   } catch (error) {
@@ -113,7 +114,7 @@ export const reviewDoctorPackage = async (req, res, next) => {
       status: req.body.status,
       rejection_reason: req.body.rejection_reason ?? '',
     });
-    return sucessResponse(res, response.status, response.message, parsedData(response));
+    return sucessResponse(res, response.status, response.message, response.data);
   } catch (error) {
     return forwardError(error, next);
   }
@@ -126,7 +127,7 @@ export const getApprovedDoctorPackages = async (req, res, next) => {
       res,
       response.status,
       response.message,
-      parsedData(response),
+      response.data,
       response.pagination,
     );
   } catch (error) {
@@ -143,7 +144,7 @@ export const createPackageReview = async (req, res, next) => {
       rating: req.body.rating,
       review: req.body.review,
     });
-    return sucessResponse(res, response.status, response.message, parsedData(response));
+    return sucessResponse(res, response.status, response.message, parseUserReviewData(response));
   } catch (error) {
     return forwardError(error, next);
   }
@@ -157,7 +158,7 @@ export const updatePackageReview = async (req, res, next) => {
       rating: req.body.rating,
       review: req.body.review,
     });
-    return sucessResponse(res, response.status, response.message, parsedData(response));
+    return sucessResponse(res, response.status, response.message, parseUserReviewData(response));
   } catch (error) {
     return forwardError(error, next);
   }
@@ -169,7 +170,7 @@ export const deletePackageReview = async (req, res, next) => {
       user_id: Number(req.user.userId),
       review_id: Number(req.params.reviewId),
     });
-    return sucessResponse(res, response.status, response.message, parsedData(response));
+    return sucessResponse(res, response.status, response.message, parseUserReviewData(response));
   } catch (error) {
     return forwardError(error, next);
   }
