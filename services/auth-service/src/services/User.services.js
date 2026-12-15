@@ -68,10 +68,8 @@ export const loginUser = async (email, password) => {
     throw new AppError(7, message);
   }
 
-  const isUserLoggedIn = await refreshTokenRepository.findByUserId(user.id);
-  if (isUserLoggedIn) {
-    throw new AppError(16, 'Already logged in: Logout before logging in again');
-  }
+  // A fresh login replaces any old session, so a lost cookie never locks the user out.
+  await refreshTokenRepository.deleteByUserId(user.id);
 
   const tokenData = { userId: user.id, role: user.role };
   const accessToken = generateToken(tokenData, process.env.JWT_SECRET, {

@@ -27,8 +27,8 @@ export const createNotification = async (notificationData) => {
   return toNotificationDTO(notification);
 };
 
-export const getNotificationById = async (notificationId) => {
-  const notification = await NotificationRepository.findById(notificationId);
+export const getNotificationById = async (notificationId, userId) => {
+  const notification = await NotificationRepository.findById(notificationId, userId);
   if (!notification) {
     throw new AppError(404, 'Notification not found');
   }
@@ -39,8 +39,8 @@ export const getNotificationsByUserId = async (userId) => {
   const notifications = await NotificationRepository.findByUserId(userId);
   return notifications.map(toNotificationDTO);
 };
-export const markNotificationAsRead = async (notificationId) => {
-  const updatedRowsCount = await NotificationRepository.markAsRead(notificationId);
+export const markNotificationAsRead = async (notificationId, userId) => {
+  const updatedRowsCount = await NotificationRepository.markAsRead(notificationId, userId);
   if (updatedRowsCount === 0) {
     throw new AppError(404, 'Notification not found or already read');
   }
