@@ -1,24 +1,6 @@
 import { getDoctorAppointments, updateAppointmentStatus } from '../../services/doctor.service.js';
-
 import { grpcErrorHandler } from '../../../../../shared/utils/grpcErrorHandler.js';
-
-const toAppointmentDTO = (appointment) => {
-  if (!appointment) return null;
-
-  const a = appointment.toJSON ? appointment.toJSON() : appointment;
-
-  return {
-    id: a.id,
-    patient_id: a.patient_id,
-    doctor_id: a.doctor_id,
-    appointment_date: a.appointment_date || '',
-    start_time: a.start_time || '',
-    end_time: a.end_time || '',
-    reason: a.reason || '',
-    status: a.status || '',
-    cancellation_reason: a.cancellation_reason || '',
-  };
-};
+import { toAppointmentDTO } from '../../utils/doctorDto.js';
 
 // Get Doctor Appointments
 export const getDoctorAppointmentsHandler = async (call, callback) => {

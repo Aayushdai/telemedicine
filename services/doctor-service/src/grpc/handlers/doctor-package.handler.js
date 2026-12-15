@@ -1,4 +1,5 @@
 import { grpcErrorHandler } from '../../../../../shared/utils/grpcErrorHandler.js';
+import { toDoctorPackageDTO } from '../../utils/doctorDto.js';
 import {
   createDoctorPackage,
   deactivateDoctorPackage,
@@ -17,9 +18,9 @@ import {
 } from '../../services/package-review.service.js';
 
 const packageResponse = (status, message, data, pagination) => ({
-  status: String(status),
+  status,
   message,
-  data: JSON.stringify(data),
+  data: Array.isArray(data) ? data.map(toDoctorPackageDTO) : toDoctorPackageDTO(data),
   ...(pagination !== undefined && { pagination }),
 });
 
@@ -120,15 +121,12 @@ export const getDoctorPackageByIdHandler = async (call, callback) => {
 export const getPackageReviewsHandler = async (call, callback) => {
   try {
     const response = await getPackageReviewSection(call.request);
-    return callback(
-      null,
-      packageResponse(
-        200,
-        'Package reviews retrieved successfully',
-        response.data,
-        response.pagination,
-      ),
-    );
+    return callback(null, {
+      status: 200,
+      message: 'Package reviews retrieved successfully',
+      data: response.data,
+      pagination: response.pagination,
+    });
   } catch (error) {
     return grpcErrorHandler(error, callback);
   }
@@ -140,7 +138,7 @@ export const createPackageReviewHandler = async (call, callback) => {
     return callback(null, {
       status: 201,
       message: 'Review submitted successfully',
-      data: JSON.stringify(response),
+      data: response,
     });
   } catch (error) {
     return grpcErrorHandler(error, callback);
@@ -153,7 +151,7 @@ export const updatePackageReviewHandler = async (call, callback) => {
     return callback(null, {
       status: 200,
       message: 'Review updated successfully',
-      data: JSON.stringify(response),
+      data: response,
     });
   } catch (error) {
     return grpcErrorHandler(error, callback);
@@ -166,7 +164,7 @@ export const deletePackageReviewHandler = async (call, callback) => {
     return callback(null, {
       status: 200,
       message: 'Review deleted successfully',
-      data: JSON.stringify(response),
+      data: response,
     });
   } catch (error) {
     return grpcErrorHandler(error, callback);

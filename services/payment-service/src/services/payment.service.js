@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { Op, QueryTypes } from 'sequelize';
 import { AppError } from '../../../../shared/utils/AppError.js';
+import { createPagination } from '../../../../shared/utils/pagination.js';
 import sequelize from '../../../../shared/config/database.js';
 import Payment from '../models/Payment.js';
+import { toPaymentDTO, toPaymentHistoryItemDTO } from '../utils/paymentDto.js';
 
 const ACTIVE_PAYMENT_STATUSES = ['INITIATED', 'PENDING'];
 const KHALTI_STATUS_MAP = new Map([
@@ -33,65 +35,82 @@ const getPaymentConfig = () => {
   };
 };
 
-const getAppointmentPaymentDetails = async (appointmentId, userId) => {
-  const rows = await sequelize.query(
-    `SELECT a.id AS appointment_id, a.patient_id, a.doctor_id, a.package_id,
-            a.status AS appointment_status, a.hold_expires_at,
-            p.title AS package_title, p.consultation_fee,
-            u.id AS user_id, u.first_name, u.last_name, u.email, u.phone_number
-       FROM appointments a
-       JOIN doctor_packages p ON p.id = a.package_id
-       JOIN patient_profiles pp ON pp.id = a.patient_id
-       JOIN users u ON u.id = pp.user_id
-      WHERE a.id = :appointmentId AND u.id = :userId`,
-    {
-      replacements: { appointmentId, userId },
-      type: QueryTypes.SELECT,
-    },
-  );
+const selectOne = async (sql, replacements, transaction = null) => {
+  const rows = await sequelize.query(sql, {
+    replacements,
+    type: QueryTypes.SELECT,
+    ...(transaction && { transaction }),
+  });
   return rows[0] ?? null;
 };
 
-const toPaymentDTO = (payment) => {
-  const value = payment.toJSON ? payment.toJSON() : payment;
-  return {
-    id: value.id,
-    appointment_id: value.appointment_id,
-    patient_id: value.patient_id,
-    doctor_id: value.doctor_id,
-    package_id: value.package_id,
-    provider: value.provider,
-    purchase_order_id: value.purchase_order_id,
-    pidx: value.pidx,
-    transaction_id: value.transaction_id,
-    amount: Number(value.amount) / 100,
-    amount_paisa: Number(value.amount),
-    currency: value.currency,
-    status: value.status,
-    payment_url: value.payment_url,
-    expires_at: value.expires_at,
-    paid_at: value.paid_at,
-  };
+const selectMany = async (sql, replacements) =>
+  sequelize.query(sql, {
+    replacements,
+    type: QueryTypes.SELECT,
+  });
+
+const toMapById = (rows) => new Map(rows.map((row) => [Number(row.id), row]));
+
+const uniquePositiveIds = (values) => [
+  ...new Set(values.map((v) => Number(v)).filter((v) => Number.isInteger(v) && v > 0)),
+];
+
+const getAppointmentStatus = async (appointmentId, transaction = null) => {
+  const row = await selectOne(
+    'SELECT status FROM appointments WHERE id = :appointmentId LIMIT 1',
+    { appointmentId },
+    transaction,
+  );
+  return row?.status ?? '';
 };
 
-const toPaymentHistoryDTO = (payment) => {
-  const value = payment.toJSON ? payment.toJSON() : payment;
+const getAppointmentPaymentDetails = async (appointmentId, userId) => {
+  const appointment = await selectOne(
+    `SELECT id AS appointment_id, patient_id, doctor_id, package_id,
+            status AS appointment_status, hold_expires_at
+       FROM appointments
+      WHERE id = :appointmentId
+      LIMIT 1`,
+    { appointmentId },
+  );
+
+  if (!appointment) {
+    return null;
+  }
+
+  const patientProfile = await selectOne(
+    'SELECT user_id FROM patient_profiles WHERE id = :patientId LIMIT 1',
+    { patientId: appointment.patient_id },
+  );
+
+  if (!patientProfile || Number(patientProfile.user_id) !== Number(userId)) {
+    return null;
+  }
+
+  const [pkg, user] = await Promise.all([
+    selectOne(
+      'SELECT title AS package_title, consultation_fee FROM doctor_packages WHERE id = :packageId LIMIT 1',
+      {
+        packageId: appointment.package_id,
+      },
+    ),
+    selectOne(
+      'SELECT id AS user_id, first_name, last_name, email, phone_number FROM users WHERE id = :userId LIMIT 1',
+      {
+        userId,
+      },
+    ),
+  ]);
+
+  if (!pkg || !user) {
+    return null;
+  }
+
   return {
-    id: value.id,
-    appointment_id: value.appointment_id,
-    patient_id: value.patient_id,
-    doctor_id: value.doctor_id,
-    package_id: value.package_id,
-    provider: value.provider,
-    transaction_id: value.transaction_id,
-    amount: Number(value.amount) / 100,
-    amount_paisa: Number(value.amount),
-    currency: value.currency,
-    status: value.status,
-    expires_at: value.expires_at,
-    paid_at: value.paid_at,
-    created_at: value.createdAt,
-    updated_at: value.updatedAt,
+    ...appointment,
+    ...pkg,
+    ...user,
   };
 };
 
@@ -270,15 +289,8 @@ const updatePaymentFromLookup = async (paymentId, lookupResponse) =>
       throw new AppError(5, 'Payment not found');
     }
     if (payment.status === 'COMPLETED') {
-      const [appointments] = await sequelize.query(
-        'SELECT status FROM appointments WHERE id = :appointmentId',
-        {
-          replacements: { appointmentId: payment.appointment_id },
-          type: QueryTypes.SELECT,
-          transaction,
-        },
-      );
-      return { ...toPaymentDTO(payment), appointment_status: appointments?.status ?? '' };
+      const appointmentStatus = await getAppointmentStatus(payment.appointment_id, transaction);
+      return toPaymentDTO(payment, appointmentStatus);
     }
 
     const normalizedStatus = String(lookupResponse.status || '').toLowerCase();
@@ -371,15 +383,8 @@ const updatePaymentFromLookup = async (paymentId, lookupResponse) =>
       );
     }
 
-    const [appointments] = await sequelize.query(
-      'SELECT status FROM appointments WHERE id = :appointmentId',
-      {
-        replacements: { appointmentId: payment.appointment_id },
-        type: QueryTypes.SELECT,
-        transaction,
-      },
-    );
-    return { ...toPaymentDTO(payment), appointment_status: appointments?.status ?? '' };
+    const appointmentStatus = await getAppointmentStatus(payment.appointment_id, transaction);
+    return toPaymentDTO(payment, appointmentStatus);
   });
 
 export const verifyPayment = async (pidx) => {
@@ -392,14 +397,8 @@ export const verifyPayment = async (pidx) => {
   }
 
   if (payment.status === 'COMPLETED') {
-    const [appointment] = await sequelize.query(
-      'SELECT status FROM appointments WHERE id = :appointmentId',
-      {
-        replacements: { appointmentId: payment.appointment_id },
-        type: QueryTypes.SELECT,
-      },
-    );
-    return { ...toPaymentDTO(payment), appointment_status: appointment?.status ?? '' };
+    const appointmentStatus = await getAppointmentStatus(payment.appointment_id);
+    return toPaymentDTO(payment, appointmentStatus);
   }
 
   const config = getPaymentConfig();
@@ -514,10 +513,9 @@ export const getPaymentHistory = async ({
     }
   }
 
-  // 4. Retrieve payment records with pagination.
+  // 4. Retrieve payment records with pagination using the Payment model.
   const { count, rows } = await Payment.findAndCountAll({
     where,
-    attributes: ['id'],
     order: [['created_at', 'DESC']],
     limit,
     offset,
@@ -525,66 +523,58 @@ export const getPaymentHistory = async ({
 
   const payments = [];
 
-  // 5. Retrieve additional payment and appointment details.
-  if (rows.length) {
-    const details = await sequelize.query(
-      `SELECT
-         pay.id AS payment_id,
-         package.title AS package_name,
-         CONCAT(patient.first_name, ' ', patient.last_name) AS paid_by,
-         pay.amount,
-         pay.currency,
-         pay.transaction_id,
-         pay.status AS payment_status,
-         a.status AS appointment_status,
-         a.appointment_date,
-         a.start_time,
-         a.end_time
-       FROM payments pay
-       JOIN appointments a
-         ON a.id = pay.appointment_id
-       JOIN doctor_packages package
-         ON package.id = pay.package_id
-       JOIN patient_profiles patient_profile
-         ON patient_profile.id = pay.patient_id
-       JOIN users patient
-         ON patient.id = patient_profile.user_id
-       WHERE pay.id IN (:paymentIds)
-       ORDER BY pay.created_at DESC`,
-      {
-        replacements: {
-          paymentIds: rows.map((payment) => payment.id),
-        },
-        type: QueryTypes.SELECT,
-      },
-    );
+  // 5. Retrieve related appointment, package, and patient details with simple single-table queries.
+  if (rows.length > 0) {
+    const appointmentIds = uniquePositiveIds(rows.map((p) => p.appointment_id));
+    const packageIds = uniquePositiveIds(rows.map((p) => p.package_id));
+    const patientIds = uniquePositiveIds(rows.map((p) => p.patient_id));
 
-    // 6. Format the response.
-    for (const detail of details) {
-      payments.push({
-        package_name: detail.package_name,
-        paid_by: detail.paid_by,
-        amount: detail.amount,
-        currency: detail.currency,
-        transaction_id: detail.transaction_id,
-        payment_status: detail.payment_status,
-        appointment_status: detail.appointment_status,
-        appointment_date: detail.appointment_date,
-        start_time: detail.start_time,
-        end_time: detail.end_time,
-      });
+    const [appointments, packages, patientProfiles] = await Promise.all([
+      appointmentIds.length > 0
+        ? selectMany(
+            'SELECT id, status, appointment_date, start_time, end_time FROM appointments WHERE id IN (:appointmentIds)',
+            { appointmentIds },
+          )
+        : [],
+      packageIds.length > 0
+        ? selectMany('SELECT id, title FROM doctor_packages WHERE id IN (:packageIds)', {
+            packageIds,
+          })
+        : [],
+      patientIds.length > 0
+        ? selectMany('SELECT id, user_id FROM patient_profiles WHERE id IN (:patientIds)', {
+            patientIds,
+          })
+        : [],
+    ]);
+
+    const userIds = uniquePositiveIds(patientProfiles.map((p) => p.user_id));
+    const users =
+      userIds.length > 0
+        ? await selectMany('SELECT id, first_name, last_name FROM users WHERE id IN (:userIds)', {
+            userIds,
+          })
+        : [];
+
+    const appointmentMap = toMapById(appointments);
+    const packageMap = toMapById(packages);
+    const patientProfileMap = toMapById(patientProfiles);
+    const userMap = toMapById(users);
+
+    for (const payment of rows) {
+      const appointment = appointmentMap.get(Number(payment.appointment_id));
+      const pkg = packageMap.get(Number(payment.package_id));
+      const patientProfile = patientProfileMap.get(Number(payment.patient_id));
+      const patientUser = userMap.get(Number(patientProfile?.user_id));
+
+      payments.push(toPaymentHistoryItemDTO(payment, { appointment, pkg, patientUser }));
     }
   }
 
-  // 7. Return payment history and pagination.
+  // 6. Return payment history and centralized pagination.
   return {
     payments,
-    pagination: {
-      total: count,
-      limit,
-      offset,
-      hasNextPage: offset + rows.length < count,
-    },
+    pagination: createPagination(count, payments, limit, offset),
   };
 };
 

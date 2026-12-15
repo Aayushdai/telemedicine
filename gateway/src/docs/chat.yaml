@@ -1,0 +1,358 @@
+openapi: 3.0.3
+info:
+  title: Telemedicine Platform Chat API
+  version: 1.0.0
+  description: Chat room listing, message history, and doctor room lifecycle endpoints.
+servers:
+  - url: /
+    description: Current gateway host
+tags:
+  - name: Chat
+    description: Consultation chat rooms and messages.
+paths:
+  /api/v1/chats:
+    get:
+      tags:
+        - Chat
+      summary: List user chat rooms
+      description: Requires an authenticated PATIENT or DOCTOR user.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Chat rooms retrieved successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sucess:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ChatRoomItem'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+              example:
+                sucess: true
+                message: Chat rooms retrieved successfully
+                data:
+                  - id: 50
+                    appointment_id: 10
+                    package_name: General Consultation
+                    patient_name: Hari KC
+                    doctor_name: Dr. Sita Sharma
+                    status: ACTIVE
+                    appointment_status: CONFIRMED
+                    starts_at: '2026-12-11T10:00:00+05:45'
+                    ends_at: '2026-12-11T10:30:00+05:45'
+                pagination:
+                  total: 1
+                  limit: 20
+                  offset: 0
+                  hasNextPage: false
+                  hasPreviousPage: false
+        '400':
+          description: Invalid pagination parameters.
+        '401':
+          description: Authentication required.
+        '403':
+          description: Role not permitted.
+  /api/v1/chats/{appointmentId}/messages:
+    get:
+      tags:
+        - Chat
+      summary: Get chat history for an appointment
+      description: Requires an authenticated PATIENT or DOCTOR participating in the appointment.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: appointmentId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Chat history retrieved successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sucess:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      chat_room:
+                        $ref: '#/components/schemas/ChatRoom'
+                      messages:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ChatMessage'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+              example:
+                sucess: true
+                message: Chat history retrieved successfully
+                data:
+                  chat_room:
+                    id: 50
+                    appointment_id: 10
+                    status: ACTIVE
+                    started_at: '2026-12-11T04:10:00.000Z'
+                    ended_at: ''
+                    created_at: '2026-12-11T04:10:00.000Z'
+                    updated_at: '2026-12-11T04:10:00.000Z'
+                    patient_name: Hari KC
+                    doctor_name: Dr. Sita Sharma
+                  messages:
+                    - id: 99
+                      chat_room_id: 50
+                      appointment_id: 10
+                      sender_id: 101
+                      sender_role: PATIENT
+                      is_mine: true
+                      content: Hello doctor
+                      created_at: '2026-12-11T04:25:00.000Z'
+                      updated_at: '2026-12-11T04:25:00.000Z'
+                pagination:
+                  total: 1
+                  limit: 20
+                  offset: 0
+                  hasNextPage: false
+                  hasPreviousPage: false
+        '400':
+          description: Invalid appointmentId or pagination parameters.
+        '401':
+          description: Authentication required.
+        '403':
+          description: User is not a participant of this appointment.
+        '404':
+          description: Appointment not found.
+  /api/v1/chats/{chatRoomId}/start:
+    patch:
+      tags:
+        - Chat
+      summary: Start a scheduled chat room
+      description: >
+        Requires an authenticated DOCTOR who owns the appointment. Can be started
+        within 10 minutes before the appointment start_time for CONFIRMED appointments.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: chatRoomId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Chat room started successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sucess:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/ChatRoom'
+              example:
+                sucess: true
+                message: Chat room started successfully
+                data:
+                  id: 50
+                  appointment_id: 10
+                  status: ACTIVE
+                  started_at: '2026-12-11T04:10:00.000Z'
+                  ended_at: ''
+                  created_at: '2026-12-11T04:10:00.000Z'
+                  updated_at: '2026-12-11T04:10:00.000Z'
+                  patient_name: ''
+                  doctor_name: ''
+        '400':
+          description: Invalid chatRoomId.
+        '401':
+          description: Authentication required.
+        '403':
+          description: Only the owning doctor can start this chat room.
+        '404':
+          description: Chat room not found.
+        '409':
+          description: Chat room is already closed.
+  /api/v1/chats/{chatRoomId}/end:
+    patch:
+      tags:
+        - Chat
+      summary: End an active chat room
+      description: Requires an authenticated DOCTOR who owns the appointment.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: chatRoomId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Chat room ended successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sucess:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/ChatRoom'
+              example:
+                sucess: true
+                message: Chat room ended successfully
+                data:
+                  id: 50
+                  appointment_id: 10
+                  status: CLOSED
+                  started_at: '2026-12-11T04:10:00.000Z'
+                  ended_at: '2026-12-11T04:45:00.000Z'
+                  created_at: '2026-12-11T04:10:00.000Z'
+                  updated_at: '2026-12-11T04:45:00.000Z'
+                  patient_name: ''
+                  doctor_name: ''
+        '400':
+          description: Invalid chatRoomId.
+        '401':
+          description: Authentication required.
+        '403':
+          description: Only the owning doctor can end this chat room.
+        '404':
+          description: Chat room not found.
+        '409':
+          description: Chat room is already closed.
+components:
+  schemas:
+    ChatRoomItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        appointment_id:
+          type: integer
+        package_name:
+          type: string
+        patient_name:
+          type: string
+        doctor_name:
+          type: string
+        status:
+          type: string
+          enum: [SCHEDULED, ACTIVE, CLOSED]
+        appointment_status:
+          type: string
+        starts_at:
+          type: string
+        ends_at:
+          type: string
+    ChatRoom:
+      type: object
+      properties:
+        id:
+          type: integer
+        appointment_id:
+          type: integer
+        status:
+          type: string
+          enum: [SCHEDULED, ACTIVE, CLOSED]
+        started_at:
+          type: string
+        ended_at:
+          type: string
+        created_at:
+          type: string
+        updated_at:
+          type: string
+        patient_name:
+          type: string
+        doctor_name:
+          type: string
+    ChatMessage:
+      type: object
+      properties:
+        id:
+          type: integer
+        chat_room_id:
+          type: integer
+        appointment_id:
+          type: integer
+        sender_id:
+          type: integer
+        sender_role:
+          type: string
+          enum: [PATIENT, DOCTOR, '']
+        is_mine:
+          type: boolean
+        content:
+          type: string
+        created_at:
+          type: string
+        updated_at:
+          type: string
+    Pagination:
+      type: object
+      properties:
+        total:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+        hasNextPage:
+          type: boolean
+        hasPreviousPage:
+          type: boolean
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

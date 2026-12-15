@@ -7,8 +7,10 @@ const swaggerFiles = {
   appointment: 'appointment.yaml',
   availability: 'availability.yaml',
   auth: 'auth.yaml',
+  chat: 'chat.yaml',
   doctor: 'doctor.yaml',
   'doctor-packages': 'doctor-packages.yaml',
+  payment: 'payment.yaml',
   user: 'user.yaml',
   specializations: 'specializations.yaml',
 };

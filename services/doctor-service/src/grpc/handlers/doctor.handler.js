@@ -8,6 +8,8 @@ import {
   reviewDoctorApplicationService,
 } from '../../services/doctor.service.js';
 import { grpcErrorHandler } from '../../../../../shared/utils/grpcErrorHandler.js';
+import { createPagination } from '../../../../../shared/utils/pagination.js';
+import { toRoleApplicationDTO } from '../../utils/doctorDto.js';
 
 export const applyDoctorRoleHandler = async (call, callback) => {
   try {
@@ -29,7 +31,7 @@ export const getDoctorRoleApplicationsHandler = async (call, callback) => {
     return callback(null, {
       status: 200,
       message: 'GET Doctor Role Applications sucess',
-      data: JSON.stringify(response.data),
+      data: response.data.map(toRoleApplicationDTO),
       pagination: response.pagination,
     });
   } catch (error) {
@@ -71,13 +73,12 @@ export const getAllDoctorApplicationHandler = async (call, callback) => {
       status: '200',
       message: 'Doctor applications retrieved successfully',
       applications: response.rows,
-      pagination: {
-        total: response.count,
-        limit: call.request.limit,
-        offset: call.request.offset,
-        hasNextPage: call.request.offset + call.request.limit < response.count,
-        hasPreviousPage: call.request.offset > 0,
-      },
+      pagination: createPagination(
+        response.count,
+        response.rows,
+        call.request.limit,
+        call.request.offset,
+      ),
     });
   } catch (error) {
     return grpcErrorHandler(error, callback);

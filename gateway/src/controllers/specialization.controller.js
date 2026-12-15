@@ -7,8 +7,6 @@ import {
 import { sucessResponse } from '../utils/apiResponse.js';
 import { forwardError } from '../utils/forwardError.js';
 
-const parsedData = (response) => JSON.parse(response.data);
-
 export const getSpecializations = async (req, res, next) => {
   try {
     const response = await getSpecializationsService(req.query);
@@ -16,7 +14,7 @@ export const getSpecializations = async (req, res, next) => {
       res,
       response.status,
       response.message,
-      parsedData(response),
+      response.data,
       response.pagination,
     );
   } catch (error) {
@@ -27,7 +25,7 @@ export const getSpecializations = async (req, res, next) => {
 export const addSpecialization = async (req, res, next) => {
   try {
     const response = await addSpecializationService(req.body);
-    return sucessResponse(res, response.status, response.message, parsedData(response));
+    return sucessResponse(res, response.status, response.message, response.data);
   } catch (error) {
     return forwardError(error, next);
   }
@@ -39,7 +37,7 @@ export const updateSpecialization = async (req, res, next) => {
       ...req.params,
       ...req.body,
     });
-    return sucessResponse(res, response.status, response.message, parsedData(response));
+    return sucessResponse(res, response.status, response.message, response.data);
   } catch (error) {
     return forwardError(error, next);
   }

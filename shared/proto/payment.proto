@@ -27,15 +27,56 @@ message PaymentHistoryRequest {
   int32 offset = 7;
 }
 
+message PaymentData {
+  int32 id = 1;
+  int32 appointment_id = 2;
+  int32 patient_id = 3;
+  int32 doctor_id = 4;
+  int32 package_id = 5;
+  string provider = 6;
+  string purchase_order_id = 7;
+  string pidx = 8;
+  string transaction_id = 9;
+  double amount = 10;
+  int32 amount_paisa = 11;
+  string currency = 12;
+  string status = 13;
+  string payment_url = 14;
+  string expires_at = 15;
+  string paid_at = 16;
+  string appointment_status = 17;
+}
+
 message PaymentResponse {
   int32 status = 1;
   string message = 2;
-  string data = 3;
+  PaymentData data = 3;
+}
+
+message PaymentHistoryItem {
+  string package_name = 1;
+  string paid_by = 2;
+  int32 amount = 3;
+  string currency = 4;
+  string transaction_id = 5;
+  string payment_status = 6;
+  string appointment_status = 7;
+  string appointment_date = 8;
+  string start_time = 9;
+  string end_time = 10;
+}
+
+message Pagination {
+  int32 total = 1;
+  int32 limit = 2;
+  int32 offset = 3;
+  bool hasNextPage = 4;
+  bool hasPreviousPage = 5;
 }
 
 message PaymentHistoryResponse {
   int32 status = 1;
   string message = 2;
-  string data = 3;
-  string pagination = 4;
+  repeated PaymentHistoryItem data = 3;
+  Pagination pagination = 4;
 }

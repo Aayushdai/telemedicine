@@ -12,17 +12,17 @@ describe('Doctor Package Detail & Reviews API', () => {
       id: 7,
       title: 'General Consultation',
     };
-    clients.doctor.getDoctorPackageById = grpcReply({
-      status: '200',
+    clients.doctorPackage.getDoctorPackageById = grpcReply({
+      status: 200,
       message: 'Doctor package retrieved successfully',
-      data: JSON.stringify(pkg),
+      data: pkg,
     });
 
     const res = await request(app).get('/api/v1/doctor-packages/7');
     assert.equal(res.status, 200);
     assert.equal(res.body.data.id, 7);
     assert.equal('review' in res.body.data, false);
-    assert.deepEqual(requestOf(clients.doctor.getDoctorPackageById), {
+    assert.deepEqual(requestOf(clients.doctorPackage.getDoctorPackageById), {
       package_id: 7,
     });
   });
@@ -40,10 +40,10 @@ describe('Doctor Package Detail & Reviews API', () => {
       hasNextPage: false,
       hasPreviousPage: false,
     };
-    clients.doctor.getPackageReviews = grpcReply({
-      status: '200',
+    clients.packageReview.getPackageReviews = grpcReply({
+      status: 200,
       message: 'Package reviews retrieved successfully',
-      data: JSON.stringify(reviewData),
+      data: reviewData,
       pagination,
     });
 
@@ -52,7 +52,7 @@ describe('Doctor Package Detail & Reviews API', () => {
     assert.equal(res.body.data.average, 4.5);
     assert.equal(res.body.data.reviews.length, 1);
     assert.deepEqual(res.body.pagination, pagination);
-    assert.deepEqual(requestOf(clients.doctor.getPackageReviews), {
+    assert.deepEqual(requestOf(clients.packageReview.getPackageReviews), {
       package_id: 7,
       offset: 0,
       limit: 5,

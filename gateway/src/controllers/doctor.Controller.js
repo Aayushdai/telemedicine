@@ -31,7 +31,7 @@ export const getDoctorApplicationHistory = async (req, res, next) => {
       res,
       response.status,
       response.message,
-      JSON.parse(response.data),
+      response.data,
       response.pagination,
     );
   } catch (error) {

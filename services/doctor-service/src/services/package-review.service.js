@@ -1,5 +1,6 @@
 import { AppError } from '../../../../shared/utils/AppError.js';
 import { createPagination } from '../../../../shared/utils/pagination.js';
+import { toReviewDTO } from '../utils/doctorDto.js';
 import { getDoctorPackageById as getDoctorPackageByIdRecord } from '../repositories/doctor.packages.js';
 import {
   createPackageReviewRecord,
@@ -38,19 +39,6 @@ const validatePagination = ({ offset = 0, limit = 10 } = {}) => {
   }
 
   return { offset: parsedOffset, limit: parsedLimit };
-};
-
-const toReviewDTO = (record) => {
-  const data = record.toJSON ? record.toJSON() : record;
-  return {
-    id: data.id,
-    package_id: data.package_id,
-    appointment_id: data.appointment_id,
-    rating: data.rating,
-    review: data.review,
-    created_at: data.created_at ? new Date(data.created_at).toISOString() : '',
-    updated_at: data.updated_at ? new Date(data.updated_at).toISOString() : '',
-  };
 };
 
 export const createPackageReview = async ({

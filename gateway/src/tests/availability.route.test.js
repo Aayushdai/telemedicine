@@ -15,13 +15,13 @@ describe(`GET ${URL}`, () => {
     clients.availability.getPackageAvailability = grpcReply({
       status: 200,
       message: 'Package availability retrieved successfully',
-      data: JSON.stringify([
+      data: [
         {
           date: '2030-01-02',
           booked: [{ start_time: '13:00', end_time: '13:30' }],
           available: [{ start_time: '13:30', end_time: '14:00' }],
         },
-      ]),
+      ],
       pagination: {
         total: 4,
         limit: 1,

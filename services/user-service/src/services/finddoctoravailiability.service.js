@@ -64,9 +64,7 @@ export const bookAppointment = async ({
 
   const payment_response = await initiatePayment(appointment.id, patientUserId);
 
-  const paymentData = JSON.parse(payment_response.data);
-
-  const link = paymentData.payment_url;
+  const link = payment_response.data?.payment_url;
 
   const appointmentData = appointment.toJSON();
 

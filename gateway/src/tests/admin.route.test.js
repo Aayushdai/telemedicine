@@ -238,10 +238,10 @@ describe('GET /api/v1/admin/doctor-packages', () => {
   it('lists packages for review through the doctor service', async () => {
     const packages = [{ id: 6, status: 'PENDING' }];
     const pagination = { total: 1, offset: 0, limit: 10 };
-    clients.doctor.getDoctorPackages = grpcReply({
-      status: '200',
+    clients.doctorPackage.getDoctorPackages = grpcReply({
+      status: 200,
       message: 'Doctor packages retrieved successfully',
-      data: JSON.stringify(packages),
+      data: packages,
       pagination,
     });
 
@@ -252,7 +252,7 @@ describe('GET /api/v1/admin/doctor-packages', () => {
     assert.equal(res.status, 200);
     assert.deepEqual(res.body.data, packages);
     assert.deepEqual(res.body.pagination, pagination);
-    assert.deepEqual(requestOf(clients.doctor.getDoctorPackages), {
+    assert.deepEqual(requestOf(clients.doctorPackage.getDoctorPackages), {
       offset: 0,
       limit: 10,
       status: 'PENDING',
@@ -263,10 +263,10 @@ describe('GET /api/v1/admin/doctor-packages', () => {
 describe('PATCH /api/v1/admin/doctor-packages/:packageId/review', () => {
   it('reviews a package through the doctor service', async () => {
     const reviewedPackage = { id: 6, status: 'REJECTED' };
-    clients.doctor.reviewDoctorPackage = grpcReply({
-      status: '200',
+    clients.doctorPackage.reviewDoctorPackage = grpcReply({
+      status: 200,
       message: 'Doctor package review completed',
-      data: JSON.stringify(reviewedPackage),
+      data: reviewedPackage,
     });
 
     const res = await request(app)
@@ -276,7 +276,7 @@ describe('PATCH /api/v1/admin/doctor-packages/:packageId/review', () => {
 
     assert.equal(res.status, 200);
     assert.deepEqual(res.body.data, reviewedPackage);
-    assert.deepEqual(requestOf(clients.doctor.reviewDoctorPackage), {
+    assert.deepEqual(requestOf(clients.doctorPackage.reviewDoctorPackage), {
       package_id: 6,
       status: 'REJECTED',
       rejection_reason: 'Needs more details',

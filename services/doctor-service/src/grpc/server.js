@@ -14,7 +14,7 @@ import {
   reviewDoctorApplicationHandler,
 } from './handlers/doctor.handler.js';
 
-// Admin handlers
+// Specialization handlers
 import {
   getSpecializationsHandler,
   addSpecializationHandler,
@@ -22,7 +22,7 @@ import {
   deleteSpecializationHandler,
 } from './handlers/admin.handler.js';
 
-// Doctor package handlers
+// Doctor package & review handlers
 import {
   createDoctorPackageHandler,
   createPackageReviewHandler,
@@ -54,7 +54,6 @@ const __dirname = path.dirname(__filename);
 
 // Load Doctor Proto
 const doctorProtoPath = path.join(__dirname, '../../../../shared/proto/doctor.proto');
-
 const doctorProto = loadProto(doctorProtoPath).Doctor;
 
 // Create gRPC server
@@ -69,12 +68,28 @@ grpcServer.addService(doctorProto.DoctorService.service, {
   reviewDoctorApplication: reviewDoctorApplicationHandler,
   getDoctorApplicationByID: getDoctorApplicationByIDHandler,
   getAllDoctorApplication: getAllDoctorApplicationHandler,
+  getDoctorAppointments: getDoctorAppointmentsHandler,
+  updateAppointmentStatus: updateAppointmentStatusHandler,
+});
 
+// Register DoctorAvailability
+grpcServer.addService(doctorProto.DoctorAvailability.service, {
+  createDoctorAvailability: createDoctorAvailabilityHandler,
+  deleteAvailability: deleteAvailabilityHandler,
+  getPackageAvailability: getPackageAvailabilityHandler,
+  updateAvailability: updateAvailabilityHandler,
+});
+
+// Register SpecializationService
+grpcServer.addService(doctorProto.SpecializationService.service, {
   getSpecializations: getSpecializationsHandler,
   addSpecialization: addSpecializationHandler,
   updateSpecialization: updateSpecializationHandler,
   deleteSpecialization: deleteSpecializationHandler,
+});
 
+// Register DoctorPackageService
+grpcServer.addService(doctorProto.DoctorPackageService.service, {
   createDoctorPackage: createDoctorPackageHandler,
   getMyDoctorPackage: getMyDoctorPackageHandler,
   updateDoctorPackage: updateDoctorPackageHandler,
@@ -83,21 +98,14 @@ grpcServer.addService(doctorProto.DoctorService.service, {
   reviewDoctorPackage: reviewDoctorPackageHandler,
   getApprovedDoctorPackages: getApprovedDoctorPackagesHandler,
   getDoctorPackageById: getDoctorPackageByIdHandler,
-  getPackageReviews: getPackageReviewsHandler,
+});
 
+// Register PackageReviewService
+grpcServer.addService(doctorProto.PackageReviewService.service, {
+  getPackageReviews: getPackageReviewsHandler,
   createPackageReview: createPackageReviewHandler,
   updatePackageReview: updatePackageReviewHandler,
   deletePackageReview: deletePackageReviewHandler,
-
-  getDoctorAppointments: getDoctorAppointmentsHandler,
-  updateAppointmentStatus: updateAppointmentStatusHandler,
-});
-
-grpcServer.addService(doctorProto.DoctorAvailability.service, {
-  createDoctorAvailability: createDoctorAvailabilityHandler,
-  deleteAvailability: deleteAvailabilityHandler,
-  getPackageAvailability: getPackageAvailabilityHandler,
-  updateAvailability: updateAvailabilityHandler,
 });
 
 // Start gRPC server
