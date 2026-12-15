@@ -17,13 +17,6 @@ const toAppointmentDTO = (appointment) => {
     status: a.status || '',
   };
 };
-const sendNotification = (request) =>
-  new Promise((resolve, reject) => {
-    notificationClient.createNotification(request, (error, response) => {
-      if (error) return reject(error);
-      resolve(response);
-    });
-  });
 
 export const createAppointment = async (appointmentData) => {
   const appointment = await AppointmentRepository.createAppointment(appointmentData);
