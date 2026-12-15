@@ -1,8 +1,8 @@
 import doctorClient from '../grpc/clients/doctor.client.js';
 
-export const getDoctorAppointments = (doctorId) => {
+export const getDoctorAppointments = (userId) => {
   return new Promise((resolve, reject) => {
-    doctorClient.getDoctorAppointments({ doctor_id: Number(doctorId) }, (error, response) => {
+    doctorClient.getDoctorAppointments({ user_id: Number(userId) }, (error, response) => {
       if (error) return reject(error);
       resolve(response);
     });

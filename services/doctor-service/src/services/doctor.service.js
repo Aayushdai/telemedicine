@@ -145,14 +145,22 @@ export const reviewDoctorApplicationService = async (data) => {
 };
 
 // Get all appointments belonging to a doctor
-export const getDoctorAppointments = async ({ doctor_id }) => {
-  const appointments = await AppointmentRepository.getAppointmentsByDoctorId(doctor_id);
+export const getDoctorAppointments = async ({ user_id }) => {
+  console.log('Received user_id:', user_id);
 
-  return {
-    appointments,
-  };
+  const doctorProfile = await getDoctorProfile(user_id);
+
+  console.log('Doctor profile:', doctorProfile);
+  console.log('Doctor profile ID:', doctorProfile?.id);
+
+  if (!doctorProfile) {
+    throw new AppError(5, 'Doctor profile not found');
+  }
+
+  const appointments = await AppointmentRepository.getAppointmentsByDoctorId(doctorProfile.id);
+
+  return { appointments };
 };
-
 // Update appointment status
 export const updateAppointmentStatus = async ({ id, doctor_id, status }) => {
   const appointment = await AppointmentRepository.getAppointmentById(id);

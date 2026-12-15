@@ -6,7 +6,7 @@ import { forwardError } from '../utils/forwardError.js';
 // Get appointments belonging to a doctor
 export const getDoctorAppointmentsController = async (req, res, next) => {
   try {
-    const response = await getDoctorAppointments(req.user.doctorId);
+    const response = await getDoctorAppointments(req.user.userId);
 
     return sucessResponse(res, 200, 'Appointments retrieved successfully', response.appointments);
   } catch (error) {

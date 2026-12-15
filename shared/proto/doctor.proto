@@ -117,7 +117,7 @@ message AvailabilityResponse {
 }
 
 message GetDoctorAppointmentsRequest {
-    int32 doctor_id = 1;
+    int32 user_id = 1;
 }
 
 message Appointment {
