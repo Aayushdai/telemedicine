@@ -1,7 +1,7 @@
 import redisClient from '../config/redis.js';
 
 export const invalidateAvailibilityCache = async (doctorPackageId) => {
-  const pattern = 'availability:package:${doctorPackageId};*';
+  const pattern = `availability:package:${doctorPackageId}:*`;
 
   const keys = await redisClient.keys(pattern);
 

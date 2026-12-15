@@ -1,3 +1,4 @@
+import redisClient from '../config/redis.js';
 import { AppError } from '../../../../shared/utils/AppError.js';
 import { doctorProfileExists } from '../repositories/doctor-profile.repository.js';
 import { getDocotorPackageID, getDoctorPackageById } from '../repositories/doctor.packages.js';
@@ -10,7 +11,7 @@ import {
   buildPackageAvailabilityPage,
   getAvailabilityDatePage,
 } from '../utils/availability-slots.js';
-import redisClient from '../config/redis.js';
+import { invalidateAvailibilityCache } from '../utils/availiability-cache.js';
 
 export const createDoctorAvailability = async (availabilityData, userId) => {
   const doctorProfileId = await doctorProfileExists(userId);
@@ -53,6 +54,8 @@ export const createDoctorAvailability = async (availabilityData, userId) => {
   if (!response) {
     throw new AppError(9, 'Failed to create doctor availability');
   }
+
+  await invalidateAvailibilityCache(doctorPackageId);
 };
 
 export const deleteAvailability = async (availabilityId, userId) => {
@@ -76,6 +79,7 @@ export const deleteAvailability = async (availabilityId, userId) => {
   if (!response) {
     throw new AppError(9, 'Failed to delete doctor availability');
   }
+  await invalidateAvailibilityCache(availability.doctor_package_id);
 };
 
 export const updateAvailability = async (availabilityId, availabilityData, userId) => {
@@ -119,6 +123,14 @@ export const updateAvailability = async (availabilityId, availabilityData, userI
   if (!response) {
     throw new AppError(9, 'Failed to update doctor availability');
   }
+  await invalidateAvailibilityCache(availability.doctor_package_id);
+
+  if (
+    availabilityData.doctor_package_id &&
+    Number(availabilityData.doctor_package_id) !== Number(availability.doctor_package_id)
+  ) {
+    await invalidateAvailibilityCache(availabilityData.doctor_package_id);
+  }
 };
 
 export const getPackageAvailability = async ({
@@ -136,10 +148,10 @@ export const getPackageAvailability = async ({
   const cachedAvailability = await redisClient.get(cacheKey);
 
   if (cachedAvailability) {
-    console.log(`Availability Cache HIT`);
+    // console.log(`Availability Cache HIT`);
     return JSON.parse(cachedAvailability);
   }
-  console.log(`Availability Cache MISS`);
+  // console.log(`Availability Cache MISS`);
 
   const doctorPackage = await getDoctorPackageById(requestedPackageId);
   if (!doctorPackage) {
