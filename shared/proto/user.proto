@@ -12,14 +12,11 @@ service UserService {
     rpc requestAccountDeletion(RequestAccountDeletionRequest) returns (RequestAccountDeletionResponse);
     rpc getAccountDeletionRequests(GetAccountDeletionRequestsRequest) returns (GetAccountDeletionRequestsResponse);
     rpc reviewAccountDeletion(ReviewAccountDeletionRequest) returns (ReviewAccountDeletionResponse);
-    rpc selectappointment(selectappointmentRequest) returns (selectappointmentResponse);
-    rpc seeallappointment(seeallappointmentRequest) returns (seeallappointmentResponse);
-    rpc myappointment(myappointmentRequest) returns (myappointmentResponse);
-    rpc cancelmyappointment (cancelmyappointmentRequest) returns (cancelmyappointmentResponse);
     rpc getUsersByRole(GetUsersByRoleRequest) returns (GetUsersByRoleResponse);
     rpc createPackageReview (UserCreatePackageReviewRequest) returns (UserPackageReviewResponse);
     rpc updatePackageReview (UserUpdatePackageReviewRequest) returns (UserPackageReviewResponse);
     rpc deletePackageReview (UserDeletePackageReviewRequest) returns (UserPackageReviewResponse);
+    rpc getPatientAppointments (GetPatientAppointmentsRequest) returns (GetPatientAppointmentsResponse);
 }
 
 message UserCreatePackageReviewRequest {
@@ -48,10 +45,27 @@ message UserPackageReviewResponse {
     string data = 3;
 }
 
-message cancelmyappointmentRequest{
-    int32 id=1;
-    int32 patient_id=2;
-    string cancellation_reason=3;
+message GetPatientAppointmentsRequest {
+    int32 user_id = 1;
+    string status = 2;
+    int32 limit = 3;
+    int32 offset = 4;
+}
+
+message PatientAppointment {
+    int32 id = 1;
+    int32 patient_id = 2;
+    int32 doctor_id = 3;
+    string appointment_date = 4;
+    string start_time = 5;
+    string end_time = 6;
+    string reason = 7;
+    string status = 8;
+}
+
+message GetPatientAppointmentsResponse {
+    repeated PatientAppointment appointments = 1;
+    Pagination pagination = 2;
 }
 
 message GetUsersByRoleRequest {

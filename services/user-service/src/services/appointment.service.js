@@ -46,3 +46,16 @@ export const getAllAppointments = async (request) => {
     pagination: createPagination(count, rows, request.limit, request.offset),
   };
 };
+
+export const getPatientAppointments = async ({ user_id, status, limit, offset }) => {
+  const result = await AppointmentRepository.getAppointmentsByPatientId(user_id, {
+    status,
+    limit,
+    offset,
+  });
+
+  return {
+    data: result.rows.map(toAppointmentDTO),
+    pagination: createPagination(result.count, result.rows, limit, offset),
+  };
+};

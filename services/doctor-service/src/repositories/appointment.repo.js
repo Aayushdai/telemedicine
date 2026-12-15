@@ -27,18 +27,30 @@ class AppointmentRepository {
     return deletedRowsCount > 0;
   }
 
-  async getAppointmentsByDoctorId(userId) {
+  async getAppointmentsByDoctorId(userId, { status, limit, offset }) {
     const doctor = await DoctorProfile.findOne({
       where: { user_id: userId },
     });
 
     if (!doctor) {
-      return [];
+      return { count: 0, rows: [] };
     }
 
-    return await Appointment.findAll({
-      where: { doctor_id: doctor.id },
-      order: [['appointment_date', 'ASC']],
+    const whereClause = { doctor_id: doctor.id };
+
+    // Add status filter if provided and not 'ALL'
+    if (status && status !== 'ALL') {
+      whereClause.status = status;
+    }
+
+    return await Appointment.findAndCountAll({
+      where: whereClause,
+      order: [
+        ['appointment_date', 'DESC'],
+        ['start_time', 'DESC'],
+      ],
+      limit,
+      offset,
     });
   }
   async getDoctorProfileByUserId(userId) {

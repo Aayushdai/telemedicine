@@ -1,28 +1,51 @@
-import { getDoctorAppointments, updateAppointmentStatus } from '../services/appointment.service.js';
+import { getDoctorAppointments } from '../services/appointment.service.js';
 
 import { sucessResponse } from '../utils/apiResponse.js';
 import { forwardError } from '../utils/forwardError.js';
 
-// Get appointments belonging to a doctor
+// Get appointments belonging to a doctor with pagination and filtering
 export const getDoctorAppointmentsController = async (req, res, next) => {
   try {
-    const response = await getDoctorAppointments(req.user.userId);
+    const { status, limit, offset } = req.query;
+    const response = await getDoctorAppointments({
+      userId: req.user.userId,
+      status,
+      limit,
+      offset,
+    });
 
-    return sucessResponse(res, 200, 'Appointments retrieved successfully', response.appointments);
+    return sucessResponse(
+      res,
+      200,
+      'Appointments retrieved successfully',
+      response.appointments,
+      response.pagination,
+    );
   } catch (error) {
     return forwardError(error, next);
   }
 };
 
-// Update appointment status
-export const updateAppointmentStatusController = async (req, res, next) => {
+import { getPatientAppointments } from '../services/appointment.service.js';
+
+// Get appointments belonging to a patient with pagination and filtering
+export const getPatientAppointmentsController = async (req, res, next) => {
   try {
-    const { id } = req.params;
-    const { status } = req.body;
+    const { status, limit, offset } = req.query;
+    const response = await getPatientAppointments({
+      userId: req.user.userId,
+      status,
+      limit,
+      offset,
+    });
 
-    const response = await updateAppointmentStatus(id, req.user.userId, status);
-
-    return sucessResponse(res, 200, 'Appointment status updated successfully', response.data);
+    return sucessResponse(
+      res,
+      200,
+      'Appointments retrieved successfully',
+      response.appointments,
+      response.pagination,
+    );
   } catch (error) {
     return forwardError(error, next);
   }
