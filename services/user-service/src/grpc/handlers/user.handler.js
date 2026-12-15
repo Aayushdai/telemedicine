@@ -8,6 +8,7 @@ import {
   requestAccountDeletion,
   getAccountDeletionRequests,
   reviewAccountDeletion,
+  getUsersByRole,
 } from '../../services/User.service.js';
 import { grpcErrorHandler } from '../../../../../shared/utils/grpcErrorHandler.js';
 import { bookAppointment } from '../../services/finddoctoravailiability.service.js';
@@ -24,6 +25,15 @@ export const getAllUsersHandler = async (call, callback) => {
       users: response.data,
       pagination: response.pagination,
     });
+  } catch (error) {
+    return grpcErrorHandler(error, callback);
+  }
+};
+
+export const getUsersByRoleHandler = async (call, callback) => {
+  try {
+    const response = await getUsersByRole(call.request.role);
+    return callback(null, response);
   } catch (error) {
     return grpcErrorHandler(error, callback);
   }

@@ -1,6 +1,7 @@
 import AppointmentRepository from '../repository/appointment.repo.js';
 import { AppError } from '../../../../shared/utils/AppError.js';
 import { createPagination } from '../../../../shared/utils/pagination.js';
+import notificationClient from '../grpc/clients/notification.client.js';
 
 const toAppointmentDTO = (appointment) => {
   if (!appointment) return null;
@@ -16,9 +17,17 @@ const toAppointmentDTO = (appointment) => {
     status: a.status || '',
   };
 };
+const sendNotification = (request) =>
+  new Promise((resolve, reject) => {
+    notificationClient.createNotification(request, (error, response) => {
+      if (error) return reject(error);
+      resolve(response);
+    });
+  });
 
 export const createAppointment = async (appointmentData) => {
   const appointment = await AppointmentRepository.createAppointment(appointmentData);
+
   return toAppointmentDTO(appointment);
 };
 

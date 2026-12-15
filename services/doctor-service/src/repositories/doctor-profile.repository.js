@@ -31,7 +31,16 @@ export const getDoctorProfile = async (userId) => {
     where: {
       user_id: userId,
     },
-    attributes: ['qualification', 'experience_years', 'graduated_from', 'bio', 'created_at'],
+    attributes: [
+      'id',
+      'user_id',
+      'license_number',
+      'qualification',
+      'experience_years',
+      'graduated_from',
+      'bio',
+      'created_at',
+    ],
     include: [
       {
         model: Specialization,

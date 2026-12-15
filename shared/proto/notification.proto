@@ -48,8 +48,8 @@ message getallNotificationRequest {
 
 
 message getallNotificationResponse{
-    repeated notification notification=1;
-        Pagination pagination = 2;
+    repeated notification data=1;
+    Pagination pagination = 2;
 
 }
 

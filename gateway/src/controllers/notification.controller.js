@@ -21,7 +21,7 @@ export const createNotificationController = async (req, res, next) => {
 export const getNotificationByIdController = async (req, res, next) => {
   try {
     const notificationId = req.params.id;
-    const notification = await getNotificationById(notificationId);
+    const notification = await getNotificationById(notificationId, req.user.userId);
     return sucessResponse(res, 200, 'Notification fetched successfully', notification);
   } catch (error) {
     return forwardError(error, next);
@@ -30,9 +30,8 @@ export const getNotificationByIdController = async (req, res, next) => {
 
 export const getNotificationsByUserIdController = async (req, res, next) => {
   try {
-    const userId = req.params.userId;
-    console.log('Route params:', req.params);
-    console.log('User ID:', userId);
+    const userId = req.user.userId;
+
     const notifications = await getNotificationsByUserId(userId);
     return sucessResponse(res, 200, 'Notifications fetched successfully', notifications);
   } catch (error) {
@@ -43,8 +42,8 @@ export const getNotificationsByUserIdController = async (req, res, next) => {
 export const markNotificationAsReadController = async (req, res, next) => {
   try {
     const notificationId = req.params.id;
-
-    const notification = await markNotificationAsRead(notificationId);
+    const userId = req.user.userId;
+    const notification = await markNotificationAsRead(notificationId, userId);
     return sucessResponse(res, 200, 'Notification marked as read successfully', notification);
   } catch (error) {
     return forwardError(error, next);

@@ -1,5 +1,5 @@
-import { Appointment } from '../models/index.js';
-import { DoctorProfile } from '../models/index.js';
+import { Appointment, DoctorProfile } from '../models/index.js';
+
 class AppointmentRepository {
   async createAppointment(appointmentData) {
     return await Appointment.create(appointmentData);
@@ -39,6 +39,11 @@ class AppointmentRepository {
     return await Appointment.findAll({
       where: { doctor_id: doctor.id },
       order: [['appointment_date', 'ASC']],
+    });
+  }
+  async getDoctorProfileByUserId(userId) {
+    return await DoctorProfile.findOne({
+      where: { user_id: userId },
     });
   }
 }
