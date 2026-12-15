@@ -16,6 +16,7 @@ service UserService {
     rpc seeallappointment(seeallappointmentRequest) returns (seeallappointmentResponse);
     rpc myappointment(myappointmentRequest) returns (myappointmentResponse);
     rpc cancelmyappointment (cancelmyappointmentRequest) returns (cancelmyappointmentResponse);
+    rpc getUsersByRole(GetUsersByRoleRequest) returns (GetUsersByRoleResponse);
     rpc createPackageReview (UserCreatePackageReviewRequest) returns (UserPackageReviewResponse);
     rpc updatePackageReview (UserUpdatePackageReviewRequest) returns (UserPackageReviewResponse);
     rpc deletePackageReview (UserDeletePackageReviewRequest) returns (UserPackageReviewResponse);
@@ -51,6 +52,14 @@ message cancelmyappointmentRequest{
     int32 id=1;
     int32 patient_id=2;
     string cancellation_reason=3;
+}
+
+message GetUsersByRoleRequest {
+    string role=1;
+}
+
+message GetUsersByRoleResponse{
+    repeated int32 user_ids=1;
 }
 
 message cancelmyappointmentResponse{

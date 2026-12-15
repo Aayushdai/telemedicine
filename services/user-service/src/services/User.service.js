@@ -34,6 +34,13 @@ export const getAllUsers = async (request) => {
   };
 };
 
+export const getUsersByRole = async (role) => {
+  const users = await UserRepository.findUsersByRole(role);
+  return {
+    user_ids: users.map((user) => user.id),
+  };
+};
+
 export const getUserProfile = async (userId) => {
   const user = await UserRepository.findById(userId);
   if (!user) {

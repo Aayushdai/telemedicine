@@ -36,3 +36,13 @@ export const getUserInfoBatch = (user_ids) => {
     });
   });
 };
+
+export const getUsersByRole = (role) => {
+  return new Promise((resolve, reject) => {
+    userClient.getUsersByRole({ role }, (error, response) => {
+      if (error) return reject(error);
+
+      resolve(response.user_ids);
+    });
+  });
+};

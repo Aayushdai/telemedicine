@@ -6,17 +6,17 @@ class NotificationRepository {
   async findById(notificationId, options = {}) {
     return await Notification.findByPk(notificationId, options);
   }
-  async findByUserId(userId, options = {}) {
+  async findByUserId(notificationId, userId, options = {}) {
     return await Notification.findAll({
-      ...options,
       where: {
+        id: notificationId,
         user_id: userId,
       },
-      order: [['created_at', 'DESC']],
+      ...options,
     });
   }
 
-  async markAsRead(notificationId, options = {}) {
+  async markAsRead(notificationId, userId, options = {}) {
     const [updatedRowsCount] = await Notification.update(
       {
         read_at: new Date(),
@@ -24,6 +24,8 @@ class NotificationRepository {
       {
         where: {
           id: notificationId,
+          user_id: userId,
+          read_at: null,
         },
         ...options,
       },

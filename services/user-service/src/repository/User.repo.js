@@ -56,6 +56,13 @@ class UserRepository {
     return this.findById(userId, options);
   }
 
+  async findUsersByRole(role) {
+    return await User.findAll({
+      where: { role },
+      attributes: ['id'],
+    });
+  }
+
   async updateUserProfile(userId, accountData, profileData, transaction) {
     if (Object.keys(accountData).length) {
       await User.update(accountData, { where: { id: userId }, transaction });
