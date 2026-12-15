@@ -18,6 +18,7 @@ import {
   updatePackageReviewHandler,
   deletePackageReviewHandler,
 } from './handlers/user.handler.js';
+import { getPatientAppointmentsHandler } from './handlers/appointment.handler.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -49,6 +50,7 @@ grpcServer.addService(userProto.UserService.service, {
   createPackageReview: createPackageReviewHandler,
   updatePackageReview: updatePackageReviewHandler,
   deletePackageReview: deletePackageReviewHandler,
+  getPatientAppointments: getPatientAppointmentsHandler,
 });
 
 // Start gRPC server

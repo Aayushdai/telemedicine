@@ -25,7 +25,7 @@ const initializeSockets = (httpServer) => {
     pingTimeout: 20000,
   });
 
-  io.use(authenticateSocket);
+  io.use(authenticateSocket(io));
   setNotificationIo(io);
   registerChatHandlers(io);
 
