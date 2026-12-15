@@ -52,9 +52,14 @@ const authenticateSocket = (io) => (socket, next) => {
       // Disconnect all existing sockets for this user
       existingSockets.forEach((existingSocket) => {
         existingSocket.emit('connection:replaced', {
+          ok: true,
           message: 'Your account has been connected from another device',
         });
-        existingSocket.disconnect(true);
+
+        // Disconnect after a short delay to ensure message is sent
+        setTimeout(() => {
+          existingSocket.disconnect(true);
+        }, 100);
       });
     }
 
