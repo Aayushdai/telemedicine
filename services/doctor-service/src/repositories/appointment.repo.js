@@ -1,5 +1,5 @@
 import { Appointment } from '../models/index.js';
-
+import { DoctorProfile } from '../models/index.js';
 class AppointmentRepository {
   async createAppointment(appointmentData) {
     return await Appointment.create(appointmentData);
@@ -27,9 +27,18 @@ class AppointmentRepository {
     return deletedRowsCount > 0;
   }
 
-  async getAppointmentsByDoctorId(doctorId) {
+  async getAppointmentsByDoctorId(userId) {
+    const doctor = await DoctorProfile.findOne({
+      where: { user_id: userId },
+    });
+
+    if (!doctor) {
+      return [];
+    }
+
     return await Appointment.findAll({
-      where: { doctor_id: doctorId },
+      where: { doctor_id: doctor.id },
+      order: [['appointment_date', 'ASC']],
     });
   }
 }

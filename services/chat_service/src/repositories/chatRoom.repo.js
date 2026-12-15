@@ -108,13 +108,33 @@ class ChatRoomRepository {
 
   async markClosed(roomId, endedAt = new Date()) {
     const room = await ChatRoomModel.findByPk(roomId);
+
     if (!room || room.status === 'CLOSED') {
       return room;
     }
 
-    return room.update({
-      status: 'CLOSED',
-      ended_at: room.ended_at || endedAt,
+    return sequelize.transaction(async (transaction) => {
+      await room.update(
+        {
+          status: 'CLOSED',
+          ended_at: room.ended_at || endedAt,
+        },
+        { transaction },
+      );
+
+      await sequelize.query(
+        `UPDATE appointments
+       SET status = 'COMPLETED'
+       WHERE id = :appointmentId`,
+        {
+          replacements: {
+            appointmentId: room.appointment_id,
+          },
+          transaction,
+        },
+      );
+
+      return room;
     });
   }
 

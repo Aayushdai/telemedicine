@@ -83,6 +83,10 @@ export const reviewDoctorApplicationService = async (data) => {
 
 // Get all appointments belonging to a doctor
 export const getDoctorAppointments = async ({ doctor_id }) => {
+  const doctorId = await getDoctorProfile(doctor_id);
+  if (!doctorId) {
+    throw new AppError(5, 'Doctor not found');
+  }
   const appointments = await AppointmentRepository.getAppointmentsByDoctorId(doctor_id);
 
   return {
