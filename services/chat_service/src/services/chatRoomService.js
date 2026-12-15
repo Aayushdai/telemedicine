@@ -63,7 +63,10 @@ export const joinAppointmentChatRoom = async (appointmentId, userId, nowMs = Dat
 
   return {
     appointment,
-    chatRoom: toChatRoomDTO(room),
+    chatRoom: toChatRoomDTO(room, appointment.id, {
+      patient_name: appointment.patient_name || '',
+      doctor_name: appointment.doctor_name || '',
+    }),
   };
 };
 
@@ -81,7 +84,10 @@ export const getChatRoomDetails = async (appointmentId, userId, nowMs = Date.now
     }
   }
 
-  return toChatRoomDTO(room, appointment.id);
+  return toChatRoomDTO(room, appointment.id, {
+    patient_name: appointment.patient_name || '',
+    doctor_name: appointment.doctor_name || '',
+  });
 };
 
 export const getUserChatRooms = async ({ userId, limit, offset, nowMs = Date.now() }) => {
@@ -125,21 +131,35 @@ const getValidatedDoctorOwnedChatRoom = async (chatRoomId, userId) => {
 export const startChatRoom = async ({ chatRoomId, userId, nowMs = Date.now() }) => {
   const room = await getValidatedDoctorOwnedChatRoom(chatRoomId, userId);
 
-  if (room.appointment_status !== 'CONFIRMED') {
-    throw new AppError(7, 'Only confirmed appointment chats can be started');
-  }
-
+  // 1. Check chat room status first
   if (room.room_status === 'CLOSED') {
     throw new AppError(9, 'Chat room is already closed');
   }
 
   if (room.room_status === 'ACTIVE') {
-    return toChatRoomDTO({
-      ...room,
-      status: room.room_status,
-    });
+    // Get appointment to fetch participant names
+    const appointment = await chatRoomRepository.findAppointmentWithParticipants(
+      room.appointment_id,
+    );
+    return toChatRoomDTO(
+      {
+        ...room,
+        status: room.room_status,
+      },
+      room.appointment_id,
+      {
+        patient_name: appointment?.patient_name || '',
+        doctor_name: appointment?.doctor_name || '',
+      },
+    );
   }
 
+  // 2. Check appointment status
+  if (room.appointment_status !== 'CONFIRMED') {
+    throw new AppError(7, 'Only confirmed appointment chats can be started');
+  }
+
+  // 3. Check time constraint
   const startMs = toNepalTimestampMs(room.appointment_date, room.start_time);
   if (nowMs < startMs - TEN_MINUTES_MS) {
     throw new AppError(
@@ -149,23 +169,32 @@ export const startChatRoom = async ({ chatRoomId, userId, nowMs = Date.now() }) 
   }
 
   const updatedRoom = await chatRoomRepository.markActive(room.id, new Date(nowMs));
-  return toChatRoomDTO(updatedRoom);
+
+  // Get appointment to fetch participant names
+  const appointment = await chatRoomRepository.findAppointmentWithParticipants(room.appointment_id);
+
+  return toChatRoomDTO(updatedRoom, room.appointment_id, {
+    patient_name: appointment?.patient_name || '',
+    doctor_name: appointment?.doctor_name || '',
+  });
 };
 
 export const endChatRoom = async ({ chatRoomId, userId, nowMs = Date.now() }) => {
   const room = await getValidatedDoctorOwnedChatRoom(chatRoomId, userId);
 
-  // Check if chat room is already closed
+  // 1. Check chat room status first
   if (room.room_status === 'CLOSED') {
     throw new AppError(9, 'Chat room is already closed');
   }
 
-  // Check if chat room is active
   if (room.room_status !== 'ACTIVE') {
     throw new AppError(7, 'Chat room must be active before it can be ended');
   }
 
-  // Check if current time has reached or exceeded the appointment end time
+  // 2. Check appointment status (implicit - already validated by room status)
+  // If room is ACTIVE, appointment must be CONFIRMED
+
+  // 3. Check time constraint - must have reached or exceeded end time
   const endMs = toNepalTimestampMs(room.appointment_date, room.end_time);
   if (nowMs < endMs) {
     throw new AppError(
@@ -175,5 +204,12 @@ export const endChatRoom = async ({ chatRoomId, userId, nowMs = Date.now() }) =>
   }
 
   const updatedRoom = await chatRoomRepository.markClosed(room.id, new Date(nowMs));
-  return toChatRoomDTO(updatedRoom);
+
+  // Get appointment to fetch participant names
+  const appointment = await chatRoomRepository.findAppointmentWithParticipants(room.appointment_id);
+
+  return toChatRoomDTO(updatedRoom, room.appointment_id, {
+    patient_name: appointment?.patient_name || '',
+    doctor_name: appointment?.doctor_name || '',
+  });
 };
