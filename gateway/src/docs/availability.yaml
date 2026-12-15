@@ -255,13 +255,3 @@ components:
     bearerAuth:
       type: http
       scheme: bearer
-  schemas:
-    TimeSlot:
-      type: object
-      properties:
-        start_time:
-          type: string
-          example: '09:30'
-        end_time:
-          type: string
-          example: '10:00'
