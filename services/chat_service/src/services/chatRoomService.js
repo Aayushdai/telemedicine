@@ -155,8 +155,23 @@ export const startChatRoom = async ({ chatRoomId, userId, nowMs = Date.now() }) 
 export const endChatRoom = async ({ chatRoomId, userId, nowMs = Date.now() }) => {
   const room = await getValidatedDoctorOwnedChatRoom(chatRoomId, userId);
 
+  // Check if chat room is already closed
   if (room.room_status === 'CLOSED') {
     throw new AppError(9, 'Chat room is already closed');
+  }
+
+  // Check if chat room is active
+  if (room.room_status !== 'ACTIVE') {
+    throw new AppError(7, 'Chat room must be active before it can be ended');
+  }
+
+  // Check if current time has reached or exceeded the appointment end time
+  const endMs = toNepalTimestampMs(room.appointment_date, room.end_time);
+  if (nowMs < endMs) {
+    throw new AppError(
+      7,
+      'Chat room can only be ended after the appointment end time has been reached',
+    );
   }
 
   const updatedRoom = await chatRoomRepository.markClosed(room.id, new Date(nowMs));
