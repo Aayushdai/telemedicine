@@ -4,6 +4,9 @@ import app from './app.js';
 import { startGrpcServer } from './grpc/server.js';
 import http from 'node:http';
 import './models/index.js';
+import redisClient from './config/redis.js';
+
+await redisClient.connect();
 
 const PORT = process.env.DOCTOR_SERVICE_PORT;
 
@@ -22,6 +25,10 @@ const startServer = async () => {
     console.log(`Failed to start Doctor Server, Error: ${error}`);
     process.exit(1);
   }
+  await redisClient.set('test', 'Redis Connected');
+  const result = await redisClient.get('test');
+
+  console.log(result);
 };
 
 startServer();

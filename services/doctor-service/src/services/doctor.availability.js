@@ -10,6 +10,7 @@ import {
   buildPackageAvailabilityPage,
   getAvailabilityDatePage,
 } from '../utils/availability-slots.js';
+import redisClient from '../config/redis.js';
 
 export const createDoctorAvailability = async (availabilityData, userId) => {
   const doctorProfileId = await doctorProfileExists(userId);
@@ -128,6 +129,17 @@ export const getPackageAvailability = async ({
   if (!Number.isInteger(Number(requestedPackageId)) || Number(requestedPackageId) <= 0) {
     throw new AppError(3, 'doctor_package_id is required');
   }
+  const packageId = Number(requestedPackageId);
+
+  const cacheKey = `availability:package:${packageId}:offset:${offset}:limit:${limit}`;
+
+  const cachedAvailability = await redisClient.get(cacheKey);
+
+  if (cachedAvailability) {
+    console.log(`Availability Cache HIT`);
+    return JSON.parse(cachedAvailability);
+  }
+  console.log(`Availability Cache MISS`);
 
   const doctorPackage = await getDoctorPackageById(requestedPackageId);
   if (!doctorPackage) {
@@ -145,7 +157,7 @@ export const getPackageAvailability = async ({
       ])
     : [[], []];
 
-  return {
+  const response = {
     ...buildPackageAvailabilityPage({
       page,
       availabilities,
@@ -154,4 +166,6 @@ export const getPackageAvailability = async ({
     }),
     doctorProfileId: doctorPackage.doctor_profile_id,
   };
+  await redisClient.setEx(cacheKey, 60, JSON.stringify(response));
+  return response;
 };
