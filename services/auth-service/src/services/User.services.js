@@ -88,6 +88,18 @@ export const loginUser = async (email, password) => {
     expires_at: getRefreshTokenExpiresAt(refreshToken),
   });
 
+  try {
+    await sendNotification({
+      user_id: user.id,
+      type: 'ACCOUNT_LOGGED_IN',
+      title: 'Welcome to Telemedicine',
+      body: `Hello ${user.first_name}, you have successfully logged in.`,
+      data: JSON.stringify({}),
+    });
+  } catch (error) {
+    // console.error('Error sending notification:', error.message);
+  }
+
   return {
     accessToken,
     refreshToken,

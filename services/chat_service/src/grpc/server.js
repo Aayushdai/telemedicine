@@ -8,6 +8,7 @@ import {
   getChatRoomsHandler,
   startChatRoomHandler,
 } from './handlers/chatHandlers.js';
+import { sendNotificationHandler } from './handlers/notificationHandlers.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -22,6 +23,10 @@ grpcServer.addService(chatProto.ChatService.service, {
   getChatHistory: getChatHistoryHandler,
   startChatRoom: startChatRoomHandler,
   endChatRoom: endChatRoomHandler,
+});
+
+grpcServer.addService(chatProto.SendNotificationService.service, {
+  sendNotification: sendNotificationHandler,
 });
 
 const CHAT_GRPC_URL = process.env.GRPC_CHAT_SERVICE_URL;

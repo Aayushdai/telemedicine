@@ -1,14 +1,5 @@
 import notificationClient from '../grpc/clients/notification.client.js';
 
-export const createNotification = (notificationData) => {
-  return new Promise((resolve, reject) => {
-    notificationClient.createNotification(notificationData, (error, response) => {
-      if (error) reject(error);
-      else resolve(response);
-    });
-  });
-};
-
 export const getNotificationById = (notificationId) => {
   return new Promise((resolve, reject) => {
     notificationClient.getNotificationbyId({ id: notificationId }, (error, response) => {

@@ -1,6 +1,7 @@
 import NotificationRepository from '../repositories/notification.repo.js';
 import { AppError } from '../../../../shared/utils/AppError.js';
 import { createPagination } from '../../../../shared/utils/pagination.js';
+import { sendNotification } from '../grpc/clients/notification.socket.client.js';
 
 const toNotificationDTO = (notification) => {
   return {
@@ -23,8 +24,12 @@ export const createNotification = async (notificationData) => {
     created_at: new Date(),
     updated_at: new Date(),
   });
+  //send notifcation to the user via socket
+  if (notification) {
+    await sendNotification(notification.user_id, notification.title, notification.type);
+  }
 
-  return toNotificationDTO(notification);
+  return;
 };
 
 export const getNotificationById = async (notificationId, userId) => {

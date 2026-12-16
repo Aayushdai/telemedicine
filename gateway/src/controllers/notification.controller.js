@@ -1,5 +1,4 @@
 import {
-  createNotification,
   getNotificationById,
   getNotificationsByUserId,
   markNotificationAsRead,
@@ -7,16 +6,6 @@ import {
 } from '../services/notification.service.js';
 import { sucessResponse } from '../utils/apiResponse.js';
 import { forwardError } from '../utils/forwardError.js';
-
-export const createNotificationController = async (req, res, next) => {
-  try {
-    const notificationData = req.body;
-    const notification = await createNotification(notificationData);
-    return sucessResponse(res, 201, 'Notification created successfully', notification);
-  } catch (error) {
-    return forwardError(error, next);
-  }
-};
 
 export const getNotificationByIdController = async (req, res, next) => {
   try {
