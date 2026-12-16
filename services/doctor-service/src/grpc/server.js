@@ -38,10 +38,7 @@ import {
   updatePackageReviewHandler,
 } from './handlers/doctor-package.handler.js';
 
-import {
-  getDoctorAppointmentsHandler,
-  updateAppointmentStatusHandler,
-} from './handlers/appointment.handler.js';
+import { getDoctorAppointmentsHandler } from './handlers/doctor.handler.js';
 import {
   createDoctorAvailabilityHandler,
   deleteAvailabilityHandler,
@@ -69,7 +66,6 @@ grpcServer.addService(doctorProto.DoctorService.service, {
   getDoctorApplicationByID: getDoctorApplicationByIDHandler,
   getAllDoctorApplication: getAllDoctorApplicationHandler,
   getDoctorAppointments: getDoctorAppointmentsHandler,
-  updateAppointmentStatus: updateAppointmentStatusHandler,
 });
 
 // Register DoctorAvailability

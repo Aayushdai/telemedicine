@@ -11,23 +11,30 @@ export const toChatRoomDTO = (room, fallbackAppointmentId = 0, participants = {}
       id: 0,
       appointment_id: fallbackAppointmentId,
       status: 'SCHEDULED',
-      started_at: '',
-      ended_at: '',
-      created_at: '',
-      updated_at: '',
+      started_at: null,
+      ended_at: null,
+      created_at: null,
+      updated_at: null,
       ...names,
     };
   }
 
   const data = room.toJSON ? room.toJSON() : room;
+
+  // Handle both snake_case and camelCase timestamps
+  const startedAt = data.started_at || data.startedAt;
+  const endedAt = data.ended_at || data.endedAt;
+  const createdAt = data.created_at || data.createdAt;
+  const updatedAt = data.updated_at || data.updatedAt;
+
   return {
-    id: data.id,
-    appointment_id: data.appointment_id,
-    status: data.status,
-    started_at: data.started_at ? new Date(data.started_at).toISOString() : '',
-    ended_at: data.ended_at ? new Date(data.ended_at).toISOString() : '',
-    created_at: data.created_at ? new Date(data.created_at).toISOString() : '',
-    updated_at: data.updated_at ? new Date(data.updated_at).toISOString() : '',
+    id: data.id || 0,
+    appointment_id: data.appointment_id || fallbackAppointmentId,
+    status: data.status || 'SCHEDULED',
+    started_at: startedAt ? new Date(startedAt).toISOString() : null,
+    ended_at: endedAt ? new Date(endedAt).toISOString() : null,
+    created_at: createdAt ? new Date(createdAt).toISOString() : null,
+    updated_at: updatedAt ? new Date(updatedAt).toISOString() : null,
     ...names,
   };
 };
@@ -74,15 +81,19 @@ export const toChatMessageDTO = (
     sender_role = 'DOCTOR';
   }
 
+  // Ensure timestamps are properly converted
+  const createdAt = data.created_at || data.createdAt;
+  const updatedAt = data.updated_at || data.updatedAt;
+
   return {
-    id: data.id,
-    chat_room_id: data.chat_room_id,
+    id: data.id || 0,
+    chat_room_id: data.chat_room_id || 0,
     ...(appointmentId !== undefined && { appointment_id: appointmentId }),
     sender_id: senderId,
     sender_role,
     is_mine: currentUserId !== undefined ? senderId === Number(currentUserId) : false,
-    content: data.content,
-    created_at: data.created_at ? new Date(data.created_at).toISOString() : '',
-    updated_at: data.updated_at ? new Date(data.updated_at).toISOString() : '',
+    content: data.content || '',
+    created_at: createdAt ? new Date(createdAt).toISOString() : null,
+    updated_at: updatedAt ? new Date(updatedAt).toISOString() : null,
   };
 };

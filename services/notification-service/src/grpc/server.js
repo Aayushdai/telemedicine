@@ -8,7 +8,6 @@ import {
   getNotificationByIdHandler,
   getNotificationsByUserIdHandler,
   markNotificationAsReadHandler,
-  getAllNotificationsHandler,
 } from './handlers/notification.handler.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -22,7 +21,6 @@ const grpcServer = new grpc.Server();
 
 grpcServer.addService(notificationService.service, {
   createNotification: createNotificationHandler,
-  getallNotification: getAllNotificationsHandler,
   getNotificationbyId: getNotificationByIdHandler,
   getUserNotification: getNotificationsByUserIdHandler,
   marknotification: markNotificationAsReadHandler,

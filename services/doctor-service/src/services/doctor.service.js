@@ -126,54 +126,32 @@ export const reviewDoctorApplicationService = async (data) => {
   try {
     await sendNotification({
       user_id: application.user_id,
-      type: isApproved ? 'DOCTOR_APPLICATION_APPROVED' : 'DOCTOR_APPLICATION_REJECTED',
+      type: 'DOCTOR_ACCOUNT_STATUS',
       title: isApproved ? 'Application Approved' : 'Application Rejected',
       body: isApproved
-        ? 'Your doctor role application has been approved. You can now access doctor features.'
-        : 'Your doctor role application has been rejected. Please review the feedback provided.',
-      data: JSON.stringify({
-        application_id: application.id,
-        status: application.kyc_status,
-        rejected_reason: application.rejection_reason,
-      }),
+        ? 'Your doctor application has been approved.'
+        : 'Your doctor application has been rejected.',
+      data: JSON.stringify({}),
     });
   } catch (error) {
-    // console.error('Error sending notification to user:', error.message);
+    // console.error('Error sending notification:', error.message);
   }
 
   return isApproved ? 'Application Approved' : 'Application Rejected';
 };
 
-// Get all appointments belonging to a doctor
-export const getDoctorAppointments = async ({ user_id }) => {
-  console.log('Received user_id:', user_id);
-
+// Get all appointments belonging to a doctor with pagination and filtering
+export const getDoctorAppointments = async ({ user_id, status, limit, offset }) => {
   const doctorProfile = await getDoctorProfile(user_id);
-
-  console.log('Doctor profile:', doctorProfile);
-  console.log('Doctor profile ID:', doctorProfile?.id);
-
   if (!doctorProfile) {
-    throw new AppError(5, 'Doctor profile not found');
+    throw new AppError(5, 'Doctor not found');
   }
 
-  const appointments = await AppointmentRepository.getAppointmentsByDoctorId(doctorProfile.id);
+  const result = await AppointmentRepository.getAppointmentsByDoctorId(user_id, {
+    status,
+    limit,
+    offset,
+  });
 
-  return { appointments };
-};
-// Update appointment status
-export const updateAppointmentStatus = async ({ id, doctor_id, status }) => {
-  const appointment = await AppointmentRepository.getAppointmentById(id);
-
-  if (!appointment) {
-    throw new AppError(5, 'Appointment not found');
-  }
-
-  if (Number(appointment.doctor_id) !== Number(doctor_id)) {
-    throw new AppError(7, 'You are not authorized to update this appointment');
-  }
-
-  const updatedAppointment = await AppointmentRepository.updateAppointment(id, { status });
-
-  return updatedAppointment;
+  return result;
 };

@@ -24,12 +24,22 @@ export const sendChatMessage = async ({
     content: trimmedContent,
   });
 
-  return toChatMessageDTO(savedMessage, {
+  const messageDTO = toChatMessageDTO(savedMessage, {
     appointmentId: appointment.id,
     currentUserId: senderUserId,
     patientUserId: appointment.patient_user_id,
     doctorUserId: appointment.doctor_user_id,
   });
+
+  // Add appointment details for socket response
+  messageDTO.appointment_details = {
+    patient_user_id: appointment.patient_user_id,
+    doctor_user_id: appointment.doctor_user_id,
+    patient_name: appointment.patient_name,
+    doctor_name: appointment.doctor_name,
+  };
+
+  return messageDTO;
 };
 
 export const getChatHistory = async ({ appointmentId, userId, limit, offset }) => {

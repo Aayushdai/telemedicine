@@ -1,3 +1,4 @@
+import "google/protobuf/empty.proto";
 syntax = "proto3";
 
 package Chat;
@@ -7,6 +8,16 @@ service ChatService {
   rpc getChatHistory (GetChatHistoryRequest) returns (GetChatHistoryResponse);
   rpc startChatRoom (ChatRoomActionRequest) returns (ChatRoomActionResponse);
   rpc endChatRoom (ChatRoomActionRequest) returns (ChatRoomActionResponse);
+}
+
+service SendNotificationService {
+  rpc sendNotification (sendNotificationRequest) returns (google.protobuf.Empty);
+}
+
+message sendNotificationRequest {
+  int32 user_id =1;
+  string type =2;
+  string title =3;
 }
 
 message ChatRoomActionRequest {

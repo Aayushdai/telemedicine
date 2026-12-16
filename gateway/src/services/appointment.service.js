@@ -1,21 +1,32 @@
 import doctorClient from '../grpc/clients/doctor.client.js';
 
-export const getDoctorAppointments = (userId) => {
+export const getDoctorAppointments = ({ userId, status, limit, offset }) => {
   return new Promise((resolve, reject) => {
-    doctorClient.getDoctorAppointments({ user_id: Number(userId) }, (error, response) => {
-      if (error) return reject(error);
-      resolve(response);
-    });
+    doctorClient.getDoctorAppointments(
+      {
+        user_id: Number(userId),
+        status: status || 'ALL',
+        limit: Number(limit) || 10,
+        offset: Number(offset) || 0,
+      },
+      (error, response) => {
+        if (error) return reject(error);
+        resolve(response);
+      },
+    );
   });
 };
 
-export const updateAppointmentStatus = (id, doctorId, status) => {
+import userClient from '../grpc/clients/user.client.js';
+
+export const getPatientAppointments = ({ userId, status, limit, offset }) => {
   return new Promise((resolve, reject) => {
-    doctorClient.updateAppointmentStatus(
+    userClient.getPatientAppointments(
       {
-        id: Number(id),
-        doctor_id: Number(doctorId),
-        status,
+        user_id: Number(userId),
+        status: status || 'ALL',
+        limit: Number(limit) || 10,
+        offset: Number(offset) || 0,
       },
       (error, response) => {
         if (error) return reject(error);

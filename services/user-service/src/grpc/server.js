@@ -18,6 +18,7 @@ import {
   updatePackageReviewHandler,
   deletePackageReviewHandler,
 } from './handlers/user.handler.js';
+import { getPatientAppointmentsHandler } from './handlers/appointment.handler.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -25,11 +26,6 @@ const __dirname = path.dirname(__filename);
 // Load User proto
 const USER_PROTO_PATH = path.resolve(__dirname, '../../../../shared/proto/user.proto');
 const userProto = loadProto(USER_PROTO_PATH).User;
-
-const APPOINTMENT_PROTO_PATH = path.resolve(
-  __dirname,
-  '../../../../shared/proto/appointment.proto',
-);
 
 // Create ONE gRPC server
 const grpcServer = new grpc.Server();
@@ -49,6 +45,7 @@ grpcServer.addService(userProto.UserService.service, {
   createPackageReview: createPackageReviewHandler,
   updatePackageReview: updatePackageReviewHandler,
   deletePackageReview: deletePackageReviewHandler,
+  getPatientAppointments: getPatientAppointmentsHandler,
 });
 
 // Start gRPC server

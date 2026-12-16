@@ -19,7 +19,7 @@ const extractAccessToken = (socket) => {
   return cookies.accessToken || '';
 };
 
-const authenticateSocket = (socket, next) => {
+const authenticateSocket = (io) => (socket, next) => {
   try {
     if (!process.env.JWT_SECRET) {
       return next(new Error('Unauthorized'));
@@ -42,6 +42,26 @@ const authenticateSocket = (socket, next) => {
       userId,
       role: decoded.role,
     };
+
+    // Check if user already has an active socket connection
+    const existingSockets = Array.from(io.sockets.sockets.values()).filter(
+      (s) => s.data.user?.userId === userId && s.id !== socket.id,
+    );
+
+    if (existingSockets.length > 0) {
+      // Disconnect all existing sockets for this user
+      existingSockets.forEach((existingSocket) => {
+        existingSocket.emit('connection:replaced', {
+          ok: true,
+          message: 'Your account has been connected from another device',
+        });
+
+        // Disconnect after a short delay to ensure message is sent
+        setTimeout(() => {
+          existingSocket.disconnect(true);
+        }, 100);
+      });
+    }
 
     return next();
   } catch {

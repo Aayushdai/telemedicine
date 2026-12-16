@@ -116,6 +116,38 @@ class AppointmentRepository {
       throw error;
     }
   }
+
+  async getAppointmentsByPatientId(userId, { status, limit, offset }) {
+    // Find patient profile by user_id
+    const patientProfile = await sequelize.query(
+      `SELECT id FROM patient_profiles WHERE user_id = :userId LIMIT 1`,
+      {
+        replacements: { userId },
+        type: QueryTypes.SELECT,
+      },
+    );
+
+    if (!patientProfile.length) {
+      return { count: 0, rows: [] };
+    }
+
+    const whereClause = { patient_id: patientProfile[0].id };
+
+    // Add status filter if provided and not 'ALL'
+    if (status && status !== 'ALL') {
+      whereClause.status = status;
+    }
+
+    return await Appointment.findAndCountAll({
+      where: whereClause,
+      order: [
+        ['appointment_date', 'DESC'],
+        ['start_time', 'DESC'],
+      ],
+      limit,
+      offset,
+    });
+  }
 }
 
 export default new AppointmentRepository();

@@ -6,6 +6,7 @@ import {
   getAllDoctorApplications as getAllDoctorApplicationsService,
   getDoctorApplicationByIDService,
   reviewDoctorApplicationService,
+  getDoctorAppointments,
 } from '../../services/doctor.service.js';
 import { grpcErrorHandler } from '../../../../../shared/utils/grpcErrorHandler.js';
 import { createPagination } from '../../../../../shared/utils/pagination.js';
@@ -105,6 +106,25 @@ export const reviewDoctorApplicationHandler = async (call, callback) => {
     return callback(null, {
       status: 200,
       message: response,
+    });
+  } catch (error) {
+    return grpcErrorHandler(error, callback);
+  }
+};
+
+export const getDoctorAppointmentsHandler = async (call, callback) => {
+  try {
+    const { user_id, status, limit, offset } = call.request;
+    const result = await getDoctorAppointments({
+      user_id,
+      status: status || 'ALL',
+      limit: limit || 10,
+      offset: offset || 0,
+    });
+
+    return callback(null, {
+      appointments: result.rows.map((appointment) => appointment.toJSON()),
+      pagination: createPagination(result.count, result.rows, limit || 10, offset || 0),
     });
   } catch (error) {
     return grpcErrorHandler(error, callback);

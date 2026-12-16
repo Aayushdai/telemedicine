@@ -3,50 +3,48 @@ import { authenticateUser } from '../middlewares/auth.middleware.js';
 import { authorizeRoles } from '../middlewares/authorize.middleware.js';
 import validationMiddleware from '../validations/validation.middleware.js';
 import { z } from 'zod';
-// import {
-//   appointmentCreateSchema,
-//   appointmentListQuerySchema,
-// } from '../schema/appointment.schema.js';
 
 import {
   getDoctorAppointmentsController,
-  updateAppointmentStatusController,
+  getPatientAppointmentsController,
 } from '../controllers/appointment.controller.js';
 
 const router = express.Router();
 
-// router.post(
-//   '/appointments',
-//   authenticateUser,
-//   authorizeRoles('PATIENT'),
-//   validationMiddleware({ body: appointmentCreateSchema }),
-//   createnewAppointment,
-// );
-// router.get(
-//   '/appointments',
-//   authenticateUser,
-//   authorizeRoles('PATIENT'),
-//   validationMiddleware({ query: appointmentListQuerySchema }),
-//   getAppointmentsByUserIdController,
-// );
-
+// Get doctor's appointments with pagination and filtering
 router.get(
   '/doctor/appointments',
   authenticateUser,
   authorizeRoles('DOCTOR'),
+  validationMiddleware({
+    query: z.object({
+      status: z
+        .enum(['ALL', 'PENDING', 'CONFIRMED', 'CANCELLED', 'REJECTED', 'COMPLETED', 'NO_SHOW'])
+        .optional()
+        .default('ALL'),
+      limit: z.coerce.number().int().positive().max(100).optional().default(10),
+      offset: z.coerce.number().int().min(0).optional().default(0),
+    }),
+  }),
   getDoctorAppointmentsController,
 );
 
-router.put(
-  '/doctor/appointments/:id/status',
+// Get patient's appointments with pagination and filtering
+router.get(
+  '/patient/appointments',
   authenticateUser,
-  authorizeRoles('DOCTOR'),
+  authorizeRoles('PATIENT'),
   validationMiddleware({
-    body: z.object({
-      status: z.enum(['PENDING', 'CONFIRMED', 'CANCELLED', 'REJECTED', 'COMPLETED', 'NO_SHOW']),
+    query: z.object({
+      status: z
+        .enum(['ALL', 'PENDING', 'CONFIRMED', 'CANCELLED', 'REJECTED', 'COMPLETED', 'NO_SHOW'])
+        .optional()
+        .default('ALL'),
+      limit: z.coerce.number().int().positive().max(100).optional().default(10),
+      offset: z.coerce.number().int().min(0).optional().default(0),
     }),
   }),
-  updateAppointmentStatusController,
+  getPatientAppointmentsController,
 );
 
 export default router;
