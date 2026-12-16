@@ -126,19 +126,15 @@ export const reviewDoctorApplicationService = async (data) => {
   try {
     await sendNotification({
       user_id: application.user_id,
-      type: isApproved ? 'DOCTOR_APPLICATION_APPROVED' : 'DOCTOR_APPLICATION_REJECTED',
+      type: 'DOCTOR_ACCOUNT_STATUS',
       title: isApproved ? 'Application Approved' : 'Application Rejected',
       body: isApproved
-        ? 'Your doctor role application has been approved. You can now access doctor features.'
-        : 'Your doctor role application has been rejected. Please review the feedback provided.',
-      data: JSON.stringify({
-        application_id: application.id,
-        status: application.kyc_status,
-        rejected_reason: application.rejection_reason,
-      }),
+        ? 'Your doctor application has been approved.'
+        : 'Your doctor application has been rejected.',
+      data: JSON.stringify({}),
     });
   } catch (error) {
-    // console.error('Error sending notification to user:', error.message);
+    // console.error('Error sending notification:', error.message);
   }
 
   return isApproved ? 'Application Approved' : 'Application Rejected';

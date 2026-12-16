@@ -4,6 +4,15 @@ import { createPagination } from '../../../../shared/utils/pagination.js';
 import { User, UserProfile, UserDeletionRequest } from '../models/index.js';
 import UserRepository from '../repository/User.repo.js';
 import { revokeUserRefreshTokens } from '../grpc/clients/auth.client.js';
+import notificationClient from '../grpc/clients/notification.client.js';
+
+const sendNotification = (request) =>
+  new Promise((resolve, reject) => {
+    notificationClient.createNotification(request, (error, response) => {
+      if (error) return reject(error);
+      resolve(response);
+    });
+  });
 
 const userProfileDTO = (user) => {
   const data = user.toJSON();
@@ -127,6 +136,13 @@ export const updateUserStatus = async (userId, status) => {
   }
   if (status === 'SUSPENDED') {
     await revokeUserRefreshTokens(userId);
+    await sendNotification({
+      user_id: userId,
+      type: 'ACCOUNT_STATUS',
+      title: 'Account Suspended',
+      body: 'Your account has been suspended.',
+      data: JSON.stringify({}),
+    });
   }
   return userProfileDTO(updatedUser);
 };
@@ -203,110 +219,52 @@ export const reviewAccountDeletion = async ({
   admin_id: adminId,
   decision,
   rejection_reason: rejectionReason,
-}) =>
-  sequelize.transaction(async (transaction) => {
-    if (!['APPROVED', 'REJECTED'].includes(decision)) {
-      throw new AppError(3, 'Decision must be APPROVED or REJECTED');
-    }
+}) => {
+  if (!['APPROVED', 'REJECTED'].includes(decision)) {
+    throw new AppError(3, 'Decision must be APPROVED or REJECTED');
+  }
 
-    const deletionRequest = await UserDeletionRequest.findByPk(requestId, {
-      transaction,
-      lock: transaction.LOCK.UPDATE,
-    });
-    if (!deletionRequest) {
-      throw new AppError(5, 'Account deletion request not found');
-    }
-    if (deletionRequest.status !== 'PENDING') {
-      throw new AppError(6, 'Account deletion request has already been reviewed');
-    }
+  const deletionRequest = await UserDeletionRequest.findByPk(requestId);
 
-    if (decision === 'REJECTED') {
-      await deletionRequest.update(
-        {
-          status: 'REJECTED',
-          rejection_reason: rejectionReason,
-          reviewed_by: adminId,
-          reviewed_at: new Date(),
-        },
-        { transaction },
-      );
-      return {
-        status: 'REJECTED',
-        message: 'Account deletion request rejected',
-      };
-    }
+  if (!deletionRequest) {
+    throw new AppError(5, 'Account deletion request not found');
+  }
 
-    const { user_id: userId } = deletionRequest;
-    const replacements = { userId };
-    const queryOptions = { replacements, transaction };
+  if (deletionRequest.status !== 'PENDING') {
+    throw new AppError(6, 'Account deletion request has already been reviewed');
+  }
 
-    await sequelize.query(
-      `DELETE FROM appointments
-       WHERE patient_id IN (SELECT id FROM patient_profiles WHERE user_id = :userId)
-          OR doctor_id IN (SELECT id FROM doctor_profiles WHERE user_id = :userId)`,
-      queryOptions,
-    );
-    // This model has no migration yet, so delete from its table only when present.
-    const [availabilityTables] = await sequelize.query(
-      `SELECT TABLE_NAME FROM information_schema.tables
-       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'doctor_availabilities'`,
-      { transaction },
-    );
-    if (availabilityTables.length) {
-      await sequelize.query(
-        'DELETE FROM doctor_availabilities WHERE doctor_id IN (SELECT id FROM doctor_profiles WHERE user_id = :userId)',
-        queryOptions,
-      );
-    }
-    await sequelize.query(
-      'DELETE FROM doctor_packages WHERE doctor_profile_id IN (SELECT id FROM doctor_profiles WHERE user_id = :userId)',
-      queryOptions,
-    );
-    await sequelize.query('DELETE FROM doctor_applications WHERE user_id = :userId', queryOptions);
-    await sequelize.query('DELETE FROM doctor_profiles WHERE user_id = :userId', queryOptions);
-    await sequelize.query('DELETE FROM patient_profiles WHERE user_id = :userId', queryOptions);
+  const userId = deletionRequest.user_id;
 
-    const deletedUsers = await User.destroy({ where: { id: userId }, transaction });
-    if (!deletedUsers) {
-      throw new AppError(5, 'User not found');
-    }
-
-    return {
-      status: 'APPROVED',
-      message: 'User account and associated data deleted',
-    };
+  await deletionRequest.update({
+    status: decision,
+    rejection_reason: decision === 'REJECTED' ? rejectionReason : null,
+    reviewed_by: adminId,
+    reviewed_at: new Date(),
   });
 
-// export const seeallappointment = async (doctorId) => {
-//   const appointments = await AppointmentRepository.findAllByDoctorId(doctorId);
-//   return { appointments };
-// };
+  try {
+    await sendNotification({
+      user_id: userId,
+      type: 'ACCOUNT_STATUS',
+      title: decision === 'APPROVED' ? 'Account Deletion Approved' : 'Account Deletion Rejected',
+      body:
+        decision === 'APPROVED'
+          ? 'Your account deletion request has been approved. Your account will be deleted within 24 hours.'
+          : `Your account deletion request has been rejected. ${rejectionReason || ''}`,
+      data: JSON.stringify({
+        status: decision,
+      }),
+    });
+  } catch (error) {
+    //console.error('Failed to send account deletion notification:', error);
+  }
 
-// export const selectappointment = async (id, patientId, status, reason) => {
-//   const appointment = await AppointmentRepository.findById(id);
-//   if (!appointment) {
-//     throw new AppError(5, 'Appointment not found');
-//   }
-//   if (appointment.patient_id && appointment.patient_id !== patientId) {
-//     throw new AppError(6, 'Appointment is already booked by another patient');
-//   }
-//   const updatedAppointment = await AppointmentRepository.update(id, { patient_id: patientId, status, reason });
-//   return { appointment: updatedAppointment };
-// };
-
-// export const myappointment = async (patientId) => {
-//   const appointments = await AppointmentRepository.findAllByPatientId(patientId);
-//   return { appointments };
-// };
-
-// export const cancelmyappointment = async (id, patientId, cancellationReason) => {
-//   const appointment = await AppointmentRepository.findById(id);
-//   if (!appointment) {
-//     throw new AppError(5, 'Appointment not found');
-//   }
-//   if (appointment.patient_id !== patientId) {
-//     throw new AppError(6, 'Appointment is not booked by this patient');
-//   }
-//   const updatedAppointment = await AppointmentRepository.update(id, { status: 'CANCELLED', cancellation_reason: cancellationReason });
-//   return { appointment: updatedAppointment };
-// };
+  return {
+    status: decision,
+    message:
+      decision === 'APPROVED'
+        ? 'Account deletion request approved'
+        : 'Account deletion request rejected',
+  };
+};

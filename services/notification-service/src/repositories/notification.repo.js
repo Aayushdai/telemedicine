@@ -3,16 +3,24 @@ class NotificationRepository {
   async create(notificationData, options = {}) {
     return await Notification.create(notificationData, options);
   }
-  async findById(notificationId, options = {}) {
-    return await Notification.findByPk(notificationId, options);
-  }
-  async findByUserId(notificationId, userId, options = {}) {
-    return await Notification.findAll({
+  async findById(notificationId, userId, options = {}) {
+    return await Notification.findOne({
       where: {
         id: notificationId,
         user_id: userId,
       },
       ...options,
+    });
+  }
+
+  async findByUserId(data) {
+    return await Notification.findAndCountAll({
+      where: {
+        user_id: data.user_id,
+      },
+      limit: data.limit,
+      offset: data.offset,
+      order: [['createdAt', 'DESC']],
     });
   }
 
@@ -31,13 +39,6 @@ class NotificationRepository {
       },
     );
     return updatedRowsCount;
-  }
-
-  async getallNotifications(options = {}) {
-    return await Notification.findAndCountAll({
-      order: [['created_at', 'DESC']],
-      ...options,
-    });
   }
 }
 export default new NotificationRepository();

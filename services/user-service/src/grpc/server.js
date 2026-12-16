@@ -27,11 +27,6 @@ const __dirname = path.dirname(__filename);
 const USER_PROTO_PATH = path.resolve(__dirname, '../../../../shared/proto/user.proto');
 const userProto = loadProto(USER_PROTO_PATH).User;
 
-const APPOINTMENT_PROTO_PATH = path.resolve(
-  __dirname,
-  '../../../../shared/proto/appointment.proto',
-);
-
 // Create ONE gRPC server
 const grpcServer = new grpc.Server();
 

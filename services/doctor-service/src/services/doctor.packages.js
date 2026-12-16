@@ -13,6 +13,15 @@ import {
   updateDoctorPackage as updateDoctorPackageRecord,
 } from '../repositories/doctor.packages.js';
 import { getReviewSummaryByPackageIds } from './package-review.service.js';
+import notificationClient from '../grpc/clients/notification.client.js';
+
+const sendNotification = (request) =>
+  new Promise((resolve, reject) => {
+    notificationClient.createNotification(request, (error, response) => {
+      if (error) return reject(error);
+      resolve(response);
+    });
+  });
 
 const addUserInfoToPackages = (doctorPackages, users) => {
   const packageData = doctorPackages.map((doctorPackage) => doctorPackage.toJSON());
@@ -151,9 +160,27 @@ export const getDoctorPackages = async (request) => {
 
 export const reviewDoctorPackage = async (request) => {
   const doctorPackage = await reviewDoctorPackageRecord(request);
+
+  const isApproved = doctorPackage.status === 'APPROVED';
+
+  try {
+    await sendNotification({
+      user_id: doctorPackage.user_id,
+      type: 'ACCOUNT_STATUS',
+      title: isApproved ? 'Package Approved' : 'Package Rejected',
+      body: isApproved
+        ? 'Your doctor package has been approved and is now visible to patients.'
+        : 'Your doctor package has been rejected. Please review the feedback.',
+      data: JSON.stringify({}),
+    });
+  } catch (error) {
+    // console.error('Error sending notification:', error.message);
+  }
+
   const packageWithProfile = await getDoctorPackage(doctorPackage.doctor_profile_id);
   const users = await getUserInfoBatch([packageWithProfile.doctorProfile.user_id]);
   const [packageData] = addUserInfoToPackages([packageWithProfile], users);
+
   return packageData;
 };
 

@@ -1,6 +1,7 @@
 import NotificationRepository from '../repositories/notification.repo.js';
 import { AppError } from '../../../../shared/utils/AppError.js';
 import { createPagination } from '../../../../shared/utils/pagination.js';
+import { sendNotification } from '../grpc/clients/notification.socket.client.js';
 
 const toNotificationDTO = (notification) => {
   return {
@@ -23,36 +24,33 @@ export const createNotification = async (notificationData) => {
     created_at: new Date(),
     updated_at: new Date(),
   });
+  //send notifcation to the user via socket
+  if (notification) {
+    await sendNotification(notification.user_id, notification.title, notification.type);
+  }
 
-  return toNotificationDTO(notification);
+  return;
 };
 
 export const getNotificationById = async (notificationId, userId) => {
   const notification = await NotificationRepository.findById(notificationId, userId);
   if (!notification) {
-    throw new AppError(404, 'Notification not found');
+    throw new AppError(5, 'Notification not found');
   }
   return toNotificationDTO(notification);
 };
 
-export const getNotificationsByUserId = async (userId) => {
-  const notifications = await NotificationRepository.findByUserId(userId);
-  return notifications.map(toNotificationDTO);
+export const getNotificationsByUserId = async (data) => {
+  const { count, rows } = await NotificationRepository.findByUserId(data);
+  return {
+    data: rows.map(toNotificationDTO),
+    pagination: createPagination(count, rows, data.limit, data.offset),
+  };
 };
 export const markNotificationAsRead = async (notificationId, userId) => {
   const updatedRowsCount = await NotificationRepository.markAsRead(notificationId, userId);
   if (updatedRowsCount === 0) {
-    throw new AppError(404, 'Notification not found or already read');
+    throw new AppError(1, 'Notification not found or already read');
   }
   return { success: true, message: 'Notification marked as read' };
-};
-export const getAllNotifications = async (request) => {
-  const { count, rows } = await NotificationRepository.getallNotifications({
-    limit: request.limit,
-    offset: request.offset,
-  });
-  return {
-    data: rows.map(toNotificationDTO),
-    pagination: createPagination(count, rows, request.limit, request.offset),
-  };
 };

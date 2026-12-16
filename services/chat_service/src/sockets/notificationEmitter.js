@@ -6,7 +6,7 @@ export const setNotificationIo = (io) => {
   ioInstance = io;
 };
 
-export const sendNotificationToUser = (userId, notification) => {
+export const sendNotificationToUser = async (userId, notification) => {
   if (!ioInstance) {
     return false;
   }
