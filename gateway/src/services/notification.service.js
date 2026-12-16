@@ -1,40 +1,37 @@
 import notificationClient from '../grpc/clients/notification.client.js';
 
-export const getNotificationById = (notificationId) => {
+export const getNotificationById = (notificationId, userId) => {
   return new Promise((resolve, reject) => {
-    notificationClient.getNotificationbyId({ id: notificationId }, (error, response) => {
-      if (error) reject(error);
-      else resolve(response);
-    });
+    notificationClient.getNotificationbyId(
+      { id: notificationId, user_id: userId },
+      (error, response) => {
+        if (error) reject(error);
+        else resolve(response);
+      },
+    );
   });
 };
 
-export const getNotificationsByUserId = (userId) => {
+export const getNotificationsByUserId = (userId, limit, offset) => {
   return new Promise((resolve, reject) => {
-    notificationClient.getUserNotification({ user_id: userId }, (error, response) => {
-      console.log('gRPC error:', error);
-      console.log('gRPC response:', response);
-
-      if (error) reject(error);
-      else resolve(response.notification);
-    });
+    notificationClient.getUserNotification(
+      { user_id: userId, limit: limit, offset: offset },
+      (error, response) => {
+        if (error) reject(error);
+        else resolve(response);
+      },
+    );
   });
 };
 
-export const markNotificationAsRead = (notificationId) => {
+export const markNotificationAsRead = (notificationId, userId) => {
   return new Promise((resolve, reject) => {
-    notificationClient.marknotification({ id: notificationId }, (error, response) => {
-      if (error) reject(error);
-      else resolve(response);
-    });
-  });
-};
-
-export const getAllNotifications = (request) => {
-  return new Promise((resolve, reject) => {
-    notificationClient.getallNotification(request, (error, response) => {
-      if (error) reject(error);
-      else resolve(response);
-    });
+    notificationClient.marknotification(
+      { id: notificationId, user_id: userId },
+      (error, response) => {
+        if (error) reject(error);
+        else resolve(response);
+      },
+    );
   });
 };

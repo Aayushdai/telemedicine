@@ -4,7 +4,6 @@ package Notification;
 
 service NotificationService {
     rpc createNotification (createNotificationRequest) returns (createNotificationResponse);
-    rpc getallNotification (getallNotificationRequest) returns (getallNotificationResponse);
     rpc getNotificationbyId (getNotificationbyIdRequest) returns (getNotificationbyIdResponse);
     rpc getUserNotification (getUserNotificationRequest) returns (getUserNotificationResponse);
     rpc marknotification (marknotificationRequest) returns (marknotificationResponse);
@@ -12,6 +11,7 @@ service NotificationService {
 
 message marknotificationRequest {
     int32 id=1;
+    int32 user_id =2;
 }
 
 message marknotificationResponse{
@@ -41,20 +41,8 @@ message createNotificationResponse {
 
 }
 
-message getallNotificationRequest {
-    int32 limit = 1;
-    int32 offset = 2;
-}
-
-
-message getallNotificationResponse{
-    repeated notification data=1;
-    Pagination pagination = 2;
-
-}
-
 message notification {
-        int32 id=1;
+    int32 id=1;
     int32 user_id=2;
     string type=3;
     string title=4;
@@ -68,6 +56,7 @@ message notification {
 
 message getNotificationbyIdRequest{
     int32 id=1;
+    int32 user_id =2;
 
 }
 
@@ -85,10 +74,13 @@ message getNotificationbyIdResponse{
 
 message getUserNotificationRequest{
     int32 user_id=1;
+    int32 limit =2;
+    int32 offset =3;
 }
 
 message getUserNotificationResponse{
-    repeated notification notification=1;
+    repeated notification data=1;
+    Pagination pagination =2;
 }
 
 message Pagination {

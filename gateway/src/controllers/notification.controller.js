@@ -2,7 +2,6 @@ import {
   getNotificationById,
   getNotificationsByUserId,
   markNotificationAsRead,
-  getAllNotifications,
 } from '../services/notification.service.js';
 import { sucessResponse } from '../utils/apiResponse.js';
 import { forwardError } from '../utils/forwardError.js';
@@ -19,10 +18,17 @@ export const getNotificationByIdController = async (req, res, next) => {
 
 export const getNotificationsByUserIdController = async (req, res, next) => {
   try {
-    const userId = req.user.userId;
+    const userId = Number(req.user.userId);
+    const { limit, offset } = req.query;
 
-    const notifications = await getNotificationsByUserId(userId);
-    return sucessResponse(res, 200, 'Notifications fetched successfully', notifications);
+    const notifications = await getNotificationsByUserId(userId, limit, offset);
+    return sucessResponse(
+      res,
+      200,
+      'Notifications fetched successfully',
+      notifications.data,
+      notifications.pagination,
+    );
   } catch (error) {
     return forwardError(error, next);
   }
@@ -33,21 +39,7 @@ export const markNotificationAsReadController = async (req, res, next) => {
     const notificationId = req.params.id;
     const userId = req.user.userId;
     const notification = await markNotificationAsRead(notificationId, userId);
-    return sucessResponse(res, 200, 'Notification marked as read successfully', notification);
-  } catch (error) {
-    return forwardError(error, next);
-  }
-};
-
-export const getAllNotificationsController = async (req, res, next) => {
-  try {
-    const { limit, offset } = req.query;
-
-    const notifications = await getAllNotifications({
-      limit: Number(limit) || 10,
-      offset: Number(offset) || 0,
-    });
-    return sucessResponse(res, 200, 'Notifications fetched successfully', notifications);
+    return sucessResponse(res, 200, notification.message);
   } catch (error) {
     return forwardError(error, next);
   }
