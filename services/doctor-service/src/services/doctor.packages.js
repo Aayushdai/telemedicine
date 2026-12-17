@@ -1,6 +1,7 @@
 import { AppError } from '../../../../shared/utils/AppError.js';
 import { createPagination } from '../../../../shared/utils/pagination.js';
 import { getUserInfoBatch } from '../grpc/clients/user.client.js';
+import redisClient from '../config/redis.js';
 import {
   createDoctorPackage as createDoctorPackageRecord,
   deactivateDoctorPackage as deactivateDoctorPackageRecord,
@@ -14,6 +15,8 @@ import {
 } from '../repositories/doctor.packages.js';
 import { getReviewSummaryByPackageIds } from './package-review.service.js';
 import notificationClient from '../grpc/clients/notification.client.js';
+
+import { invalidatePackageCache } from '../utils/availiability-cache.js';
 
 const sendNotification = (request) =>
   new Promise((resolve, reject) => {
@@ -138,6 +141,7 @@ export const updateDoctorPackage = async (request) => {
   const doctorPackage = await getDoctorPackage(doctorProfileId);
   const users = await getUserInfoBatch([doctorPackage.doctorProfile.user_id]);
   const [packageData] = addUserInfoToPackages([doctorPackage], users);
+  await invalidatePackageCache();
   return packageData;
 };
 
@@ -147,6 +151,7 @@ export const deactivateDoctorPackage = async (userId) => {
   const doctorPackage = await getDoctorPackage(doctorProfileId);
   const users = await getUserInfoBatch([doctorPackage.doctorProfile.user_id]);
   const [packageData] = addUserInfoToPackages([doctorPackage], users);
+  await invalidatePackageCache();
   return packageData;
 };
 
@@ -162,6 +167,9 @@ export const reviewDoctorPackage = async (request) => {
   const doctorPackage = await reviewDoctorPackageRecord(request);
 
   const isApproved = doctorPackage.status === 'APPROVED';
+  if (isApproved) {
+    await invalidatePackageCache();
+  }
 
   try {
     await sendNotification({
@@ -186,8 +194,14 @@ export const reviewDoctorPackage = async (request) => {
 
 export const getApprovedDoctorPackages = async (request) => {
   const { count, rows } = await getApprovedDoctorPackageRecords(request);
-  return {
+  const returnData = {
     data: await enrichPackagesWithUserAndReviews(rows),
     pagination: createPagination(count, rows, request.limit, request.offset),
   };
+  await redisClient.setEx(
+    `approved_packages:${JSON.stringify(request)}`,
+    3600,
+    JSON.stringify(returnData),
+  );
+  return returnData;
 };

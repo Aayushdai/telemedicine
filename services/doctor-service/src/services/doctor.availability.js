@@ -178,6 +178,6 @@ export const getPackageAvailability = async ({
     }),
     doctorProfileId: doctorPackage.doctor_profile_id,
   };
-  await redisClient.setEx(cacheKey, 60, JSON.stringify(response));
+  await redisClient.setEx(cacheKey, 3600, JSON.stringify(response));
   return response;
 };

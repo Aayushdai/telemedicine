@@ -9,3 +9,13 @@ export const invalidateAvailibilityCache = async (doctorPackageId) => {
     await redisClient.del(keys);
   }
 };
+
+export const invalidatePackageCache = async () => {
+  const pattern = `approved_packages:*`;
+
+  const keys = await redisClient.keys(pattern);
+
+  if (keys.length > 0) {
+    await redisClient.del(keys);
+  }
+};
