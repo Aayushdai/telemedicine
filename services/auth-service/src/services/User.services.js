@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import refreshTokenRepository from '../repositories/Refresh_token.repo.js';
 import { AppError } from '../../../../shared/utils/AppError.js';
 import sequelize from '../../../../shared/config/database.js';
+import { publishUserRegistered } from '../events/user.publisher.js';
 import generateToken from '../utils/token.js';
 import {
   assertActiveRefreshToken,
@@ -39,16 +40,12 @@ export const registerUser = async (userData) => {
     role: 'PATIENT',
   });
 
-  try {
-    await sendNotification({
-      user_id: user.id,
-      type: 'ACCOUNT_CREATED',
-      title: 'Welcome to Telemedicine',
-      body: `Hello ${user.first_name}, your account has been successfully created.`,
-      data: JSON.stringify({}),
+  if (user) {
+    await publishUserRegistered({
+      userId: user.id,
+      firstName: user.first_name,
+      email: user.email,
     });
-  } catch (error) {
-    // console.error('Error sending notification:', error.message);
   }
   return user;
 };
