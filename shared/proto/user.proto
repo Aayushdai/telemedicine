@@ -17,7 +17,8 @@ service UserService {
     rpc updatePackageReview (UserUpdatePackageReviewRequest) returns (UserPackageReviewResponse);
     rpc deletePackageReview (UserDeletePackageReviewRequest) returns (UserPackageReviewResponse);
     rpc getPatientAppointments (GetPatientAppointmentsRequest) returns (GetPatientAppointmentsResponse);
-    rpc selectappointment (selectappointmentRequest) returns (seeallappointmentResponse);
+    rpc selectappointment (selectappointmentRequest) returns (selectappointmentResponse);
+    rpc seeallappointment (seeallappointmentRequest) returns (seeallappointmentResponse);
 }
 
 message UserCreatePackageReviewRequest {
