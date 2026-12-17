@@ -3,6 +3,7 @@ import './config/env.js';
 import { startGrpcServer } from './grpc/server.js';
 import { connectRabbitMQ } from './config/rabbitmq.js';
 import { consumeWelcomeEmailEvents } from './consumer/welcom-email.js';
+import logger from '../../../shared/utils/logger.js';
 
 const PORT = process.env.PORT || 5000;
 
@@ -17,9 +18,9 @@ const startServer = async () => {
     // Start gRPC server
     startGrpcServer(PORT);
 
-    console.log('Notification service started successfully');
+    logger.info('Notification service started successfully');
   } catch (error) {
-    console.error('Notification service startup failed:', error);
+    logger.error('Notification service startup failed:', error);
     process.exit(1);
   }
 };

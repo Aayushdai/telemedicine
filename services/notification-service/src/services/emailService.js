@@ -1,4 +1,5 @@
 import emailjs from '@emailjs/nodejs';
+import logger from '../../../../shared/utils/logger.js';
 
 export const sendWelcomeEmail = async ({ firstName, email }) => {
   try {
@@ -15,11 +16,18 @@ export const sendWelcomeEmail = async ({ firstName, email }) => {
       },
     );
 
-    console.log('Welcome email sent successfully:', response.status);
+    logger.info('Welcome email sent successfully', {
+      email,
+      status: response.status,
+    });
 
     return response;
   } catch (error) {
-    console.error('Welcome email sending failed:', error);
+    logger.error('Welcome email sending failed', {
+      email,
+      error: error.message,
+    });
+
     throw error;
   }
 };

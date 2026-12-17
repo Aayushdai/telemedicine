@@ -4,6 +4,7 @@ import chatRoomRepository from '../repositories/chatRoom.repo.js';
 import { getValidatedAppointment, joinAppointmentChatRoom } from './chatRoomService.js';
 import { validateMessageContent, validatePagination } from '../validators/chat.validator.js';
 import { toChatMessageDTO, toChatRoomDTO } from '../utils/chatDto.js';
+import logger from '../../../../shared/utils/logger.js';
 
 export const sendChatMessage = async ({
   appointmentId,
@@ -12,6 +13,7 @@ export const sendChatMessage = async ({
   nowMs = Date.now(),
 }) => {
   const trimmedContent = validateMessageContent(content);
+
   const { appointment, chatRoom } = await joinAppointmentChatRoom(
     appointmentId,
     senderUserId,
@@ -39,12 +41,20 @@ export const sendChatMessage = async ({
     doctor_name: appointment.doctor_name,
   };
 
+  logger.info('Chat message sent successfully', {
+    appointmentId: appointment.id,
+    chatRoomId: chatRoom.id,
+    senderUserId,
+  });
+
   return messageDTO;
 };
 
 export const getChatHistory = async ({ appointmentId, userId, limit, offset }) => {
   const appointment = await getValidatedAppointment(appointmentId, userId);
+
   const paginationParams = validatePagination({ limit, offset });
+
   const room = await chatRoomRepository.findByAppointmentId(appointment.id);
 
   const participants = {
@@ -53,6 +63,11 @@ export const getChatHistory = async ({ appointmentId, userId, limit, offset }) =
   };
 
   if (!room) {
+    logger.info('Chat history requested; no chat room exists yet', {
+      appointmentId: appointment.id,
+      userId,
+    });
+
     return {
       chat_room: toChatRoomDTO(null, appointment.id, participants),
       messages: [],
@@ -61,6 +76,13 @@ export const getChatHistory = async ({ appointmentId, userId, limit, offset }) =
   }
 
   const { count, rows } = await chatMessageRepository.findByChatRoomId(room.id, paginationParams);
+
+  logger.info('Chat history retrieved successfully', {
+    appointmentId: appointment.id,
+    chatRoomId: room.id,
+    userId,
+    messageCount: rows.length,
+  });
 
   return {
     chat_room: toChatRoomDTO(room, appointment.id, participants),
