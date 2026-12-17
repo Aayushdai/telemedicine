@@ -2,6 +2,7 @@ import './config/env.js';
 import sequelize from '../../../shared/config/database.js';
 import app from './app.js';
 import { startGrpcServer } from './grpc/server.js';
+import { connectRabbitMQ } from './config/rabbitmq.js';
 
 import http from 'node:http';
 
@@ -11,6 +12,8 @@ const startServer = async () => {
   try {
     await sequelize.authenticate();
     console.log('Database Connection sucess');
+
+    await connectRabbitMQ();
 
     startGrpcServer();
 

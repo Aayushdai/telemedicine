@@ -11,5 +11,9 @@
   },
   "devDependencies": {
     "nodemon": "^3.1.14"
+  },
+  "dependencies": {
+    "@emailjs/nodejs": "^5.0.2",
+    "amqplib": "^2.4.4"
   }
 }
