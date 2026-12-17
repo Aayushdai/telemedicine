@@ -1,5 +1,6 @@
 import './config/env.js';
 import app from './app.js';
+import logger from './utils/logger.js';
 
 import http from 'node:http';
 
@@ -9,10 +10,10 @@ const startServer = async () => {
   try {
     const server = http.createServer(app);
     server.listen(PORT, () => {
-      console.log(`GateWay Server Listing on PORT:${PORT}`);
+      logger.info(`GateWay Server Listing on PORT:${PORT}`);
     });
   } catch (err) {
-    console.log('Failed to start server', err);
+    logger.error('Failed to start server', err);
     process.exit(1);
   }
 };

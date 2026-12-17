@@ -1,25 +1,33 @@
 import redisClient from '../config/redis.js';
 import { AppError } from '../../../../shared/utils/AppError.js';
+import logger from '../../../../shared/utils/logger.js';
+
 import { doctorProfileExists } from '../repositories/doctor-profile.repository.js';
 import { getDocotorPackageID, getDoctorPackageById } from '../repositories/doctor.packages.js';
+
 import {
   findAvailabilityByDate,
   findOverlappingAvailability,
 } from '../repositories/doctor-availability.repository.js';
+
 import DoctorAvailabilityRepository from '../repositories/doctor-availability.repository.js';
+
 import {
   buildPackageAvailabilityPage,
   getAvailabilityDatePage,
 } from '../utils/availability-slots.js';
+
 import { invalidateAvailibilityCache } from '../utils/availiability-cache.js';
 
 export const createDoctorAvailability = async (availabilityData, userId) => {
   const doctorProfileId = await doctorProfileExists(userId);
+
   if (!doctorProfileId) {
     throw new AppError(5, 'Doctor profile not found');
   }
 
   const doctorPackageId = await getDocotorPackageID(doctorProfileId);
+
   if (!doctorPackageId) {
     throw new AppError(5, 'Doctor package not found');
   }
@@ -45,6 +53,7 @@ export const createDoctorAvailability = async (availabilityData, userId) => {
       throw new AppError(6, 'This time overlaps with an existing availability');
     }
   }
+
   const response = await DoctorAvailabilityRepository.createAvailability({
     ...availabilityData,
     doctor_profile_id: doctorProfileId,
@@ -56,10 +65,20 @@ export const createDoctorAvailability = async (availabilityData, userId) => {
   }
 
   await invalidateAvailibilityCache(doctorPackageId);
+
+  logger.info('Doctor availability created successfully', {
+    userId,
+    doctorProfileId,
+    doctorPackageId,
+    availabilityId: response.id,
+  });
+
+  return response;
 };
 
 export const deleteAvailability = async (availabilityId, userId) => {
   const doctorProfileId = await doctorProfileExists(userId);
+
   if (!doctorProfileId) {
     throw new AppError(5, 'Doctor profile not found');
   }
@@ -68,6 +87,7 @@ export const deleteAvailability = async (availabilityId, userId) => {
     availabilityId,
     doctorProfileId,
   );
+
   if (!availability) {
     throw new AppError(5, 'Doctor availability not found');
   }
@@ -76,14 +96,25 @@ export const deleteAvailability = async (availabilityId, userId) => {
     availabilityId,
     doctorProfileId,
   );
+
   if (!response) {
     throw new AppError(9, 'Failed to delete doctor availability');
   }
+
   await invalidateAvailibilityCache(availability.doctor_package_id);
+
+  logger.info('Doctor availability deleted successfully', {
+    userId,
+    doctorProfileId,
+    availabilityId,
+  });
+
+  return response;
 };
 
 export const updateAvailability = async (availabilityId, availabilityData, userId) => {
   const doctorProfileId = await doctorProfileExists(userId);
+
   if (!doctorProfileId) {
     throw new AppError(5, 'Doctor profile not found');
   }
@@ -92,6 +123,7 @@ export const updateAvailability = async (availabilityId, availabilityData, userI
     availabilityId,
     doctorProfileId,
   );
+
   if (!availability) {
     throw new AppError(5, 'Doctor availability not found');
   }
@@ -120,9 +152,11 @@ export const updateAvailability = async (availabilityId, availabilityData, userI
     availabilityData,
     doctorProfileId,
   );
+
   if (!response) {
     throw new AppError(9, 'Failed to update doctor availability');
   }
+
   await invalidateAvailibilityCache(availability.doctor_package_id);
 
   if (
@@ -131,6 +165,14 @@ export const updateAvailability = async (availabilityId, availabilityData, userI
   ) {
     await invalidateAvailibilityCache(availabilityData.doctor_package_id);
   }
+
+  logger.info('Doctor availability updated successfully', {
+    userId,
+    doctorProfileId,
+    availabilityId,
+  });
+
+  return response;
 };
 
 export const getPackageAvailability = async ({
@@ -141,6 +183,7 @@ export const getPackageAvailability = async ({
   if (!Number.isInteger(Number(requestedPackageId)) || Number(requestedPackageId) <= 0) {
     throw new AppError(3, 'doctor_package_id is required');
   }
+
   const packageId = Number(requestedPackageId);
 
   const cacheKey = `availability:package:${packageId}:offset:${offset}:limit:${limit}`;
@@ -148,12 +191,23 @@ export const getPackageAvailability = async ({
   const cachedAvailability = await redisClient.get(cacheKey);
 
   if (cachedAvailability) {
-    // console.log(`Availability Cache HIT`);
+    logger.info('Availability cache hit', {
+      packageId,
+      offset,
+      limit,
+    });
+
     return JSON.parse(cachedAvailability);
   }
-  // console.log(`Availability Cache MISS`);
+
+  logger.info('Availability cache miss', {
+    packageId,
+    offset,
+    limit,
+  });
 
   const doctorPackage = await getDoctorPackageById(requestedPackageId);
+
   if (!doctorPackage) {
     throw new AppError(5, 'Doctor package not found');
   }
@@ -161,7 +215,13 @@ export const getPackageAvailability = async ({
   const availabilityDates = await DoctorAvailabilityRepository.getAvailabilityDates(
     doctorPackage.id,
   );
-  const page = getAvailabilityDatePage({ availabilityDates, offset, limit });
+
+  const page = getAvailabilityDatePage({
+    availabilityDates,
+    offset,
+    limit,
+  });
+
   const [availabilities, appointments] = page.dates.length
     ? await Promise.all([
         DoctorAvailabilityRepository.getAvailabilitiesForDates(doctorPackage.id, page.dates),
@@ -178,6 +238,14 @@ export const getPackageAvailability = async ({
     }),
     doctorProfileId: doctorPackage.doctor_profile_id,
   };
+
   await redisClient.setEx(cacheKey, 3600, JSON.stringify(response));
+
+  logger.info('Package availability retrieved and cached successfully', {
+    packageId,
+    dateCount: page.dates.length,
+    availabilityCount: availabilities.length,
+  });
+
   return response;
 };
