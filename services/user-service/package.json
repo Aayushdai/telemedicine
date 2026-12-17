@@ -11,5 +11,8 @@
   },
   "devDependencies": {
     "nodemon": "^3.1.14"
+  },
+  "dependencies": {
+    "winston": "^3.19.0"
   }
 }

@@ -13,6 +13,8 @@ import PaymentROutes from './routes/payment.routes.js';
 import notificationRoutes from './routes/notification.route.js';
 import chatRoutes from './routes/chat.routes.js';
 
+import morgan from 'morgan';
+import logger from './utils/logger.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 import swaggerSpecs from './config/swagger.js';
 import cookieParser from 'cookie-parser';
@@ -20,6 +22,13 @@ import cookieParser from 'cookie-parser';
 const app = express();
 app.use(express.json());
 app.use(cookieParser());
+app.use(
+  morgan('combined', {
+    stream: {
+      write: (message) => logger.info(message.trim()),
+    },
+  }),
+);
 
 app.get('/api-docs/openapi/:name.json', (req, res) => {
   const swaggerSpec = swaggerSpecs[req.params.name];

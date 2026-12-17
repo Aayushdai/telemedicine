@@ -4,6 +4,7 @@ import chatRoomRepository from '../repositories/chatRoom.repo.js';
 import { parsePositiveInt, validatePagination } from '../validators/chat.validator.js';
 import { toChatRoomDTO, toChatRoomListItemDTO } from '../utils/chatDto.js';
 import { formatNepalDateTime, toNepalTimestampMs } from '../utils/nepalTime.js';
+import logger from '../../../../shared/utils/logger.js';
 
 const TEN_MINUTES_MS = 10 * 60 * 1000;
 
@@ -38,6 +39,7 @@ export const assertChatRoomActive = (room, appointment, nowMs = Date.now()) => {
   }
 
   const endMs = toNepalTimestampMs(appointment.appointment_date, appointment.end_time);
+
   if (nowMs > endMs) {
     throw new AppError(7, 'Chat is no longer available because the appointment has ended');
   }
@@ -45,6 +47,7 @@ export const assertChatRoomActive = (room, appointment, nowMs = Date.now()) => {
 
 export const getValidatedAppointment = async (appointmentId, userId) => {
   const parsedAppointmentId = parsePositiveInt(appointmentId, 'appointmentId');
+
   const appointment = await chatRoomRepository.findAppointmentWithParticipants(parsedAppointmentId);
 
   if (!appointment) {
@@ -52,6 +55,7 @@ export const getValidatedAppointment = async (appointmentId, userId) => {
   }
 
   assertAppointmentParticipant(appointment, userId);
+
   return appointment;
 };
 
@@ -60,6 +64,12 @@ export const joinAppointmentChatRoom = async (appointmentId, userId, nowMs = Dat
   const room = await chatRoomRepository.findByAppointmentId(appointment.id);
 
   assertChatRoomActive(room, appointment, nowMs);
+
+  logger.info('User joined appointment chat room', {
+    appointmentId: appointment.id,
+    userId,
+    chatRoomId: room.id,
+  });
 
   return {
     appointment,
@@ -76,11 +86,17 @@ export const getChatRoomDetails = async (appointmentId, userId, nowMs = Date.now
 
   if (room && room.status !== 'CLOSED') {
     const endMs = toNepalTimestampMs(appointment.appointment_date, appointment.end_time);
+
     if (
       nowMs > endMs ||
       ['COMPLETED', 'CANCELLED', 'REJECTED', 'NO_SHOW'].includes(appointment.status)
     ) {
       room = await chatRoomRepository.markClosed(room.id, new Date(Math.min(nowMs, endMs)));
+
+      logger.info('Chat room automatically closed', {
+        appointmentId: appointment.id,
+        chatRoomId: room.id,
+      });
     }
   }
 
@@ -103,6 +119,11 @@ export const getUserChatRooms = async ({ userId, limit, offset, nowMs = Date.now
 
   const chatRooms = rows.map((row) => toChatRoomListItemDTO(row, nowMs));
 
+  logger.info('User chat rooms retrieved successfully', {
+    userId: parsedUserId,
+    chatRoomCount: chatRooms.length,
+  });
+
   return {
     chat_rooms: chatRooms,
     pagination: createPagination(count, chatRooms, paginationParams.limit, paginationParams.offset),
@@ -112,6 +133,7 @@ export const getUserChatRooms = async ({ userId, limit, offset, nowMs = Date.now
 const getValidatedDoctorOwnedChatRoom = async (chatRoomId, userId) => {
   const parsedChatRoomId = parsePositiveInt(chatRoomId, 'chatRoomId');
   const parsedUserId = parsePositiveInt(userId, 'userId');
+
   const room = await chatRoomRepository.findChatRoomWithDoctorPackage(parsedChatRoomId);
 
   if (!room) {
@@ -137,10 +159,10 @@ export const startChatRoom = async ({ chatRoomId, userId, nowMs = Date.now() }) 
   }
 
   if (room.room_status === 'ACTIVE') {
-    // Get appointment to fetch participant names
     const appointment = await chatRoomRepository.findAppointmentWithParticipants(
       room.appointment_id,
     );
+
     return toChatRoomDTO(
       {
         ...room,
@@ -161,6 +183,7 @@ export const startChatRoom = async ({ chatRoomId, userId, nowMs = Date.now() }) 
 
   // 3. Check time constraint
   const startMs = toNepalTimestampMs(room.appointment_date, room.start_time);
+
   if (nowMs < startMs - TEN_MINUTES_MS) {
     throw new AppError(
       7,
@@ -170,8 +193,13 @@ export const startChatRoom = async ({ chatRoomId, userId, nowMs = Date.now() }) 
 
   const updatedRoom = await chatRoomRepository.markActive(room.id, new Date(nowMs));
 
-  // Get appointment to fetch participant names
   const appointment = await chatRoomRepository.findAppointmentWithParticipants(room.appointment_id);
+
+  logger.info('Chat room started successfully', {
+    chatRoomId: room.id,
+    appointmentId: room.appointment_id,
+    doctorUserId: userId,
+  });
 
   return toChatRoomDTO(updatedRoom, room.appointment_id, {
     patient_name: appointment?.patient_name || '',
@@ -191,11 +219,12 @@ export const endChatRoom = async ({ chatRoomId, userId, nowMs = Date.now() }) =>
     throw new AppError(7, 'Chat room must be active before it can be ended');
   }
 
-  // 2. Check appointment status (implicit - already validated by room status)
-  // If room is ACTIVE, appointment must be CONFIRMED
+  // 2. Check appointment status
+  // If room is ACTIVE, appointment must be CONFIRMED.
 
-  // 3. Check time constraint - must have reached or exceeded end time
+  // 3. Check time constraint
   const endMs = toNepalTimestampMs(room.appointment_date, room.end_time);
+
   if (nowMs < endMs) {
     throw new AppError(
       7,
@@ -205,8 +234,13 @@ export const endChatRoom = async ({ chatRoomId, userId, nowMs = Date.now() }) =>
 
   const updatedRoom = await chatRoomRepository.markClosed(room.id, new Date(nowMs));
 
-  // Get appointment to fetch participant names
   const appointment = await chatRoomRepository.findAppointmentWithParticipants(room.appointment_id);
+
+  logger.info('Chat room ended successfully', {
+    chatRoomId: room.id,
+    appointmentId: room.appointment_id,
+    doctorUserId: userId,
+  });
 
   return toChatRoomDTO(updatedRoom, room.appointment_id, {
     patient_name: appointment?.patient_name || '',

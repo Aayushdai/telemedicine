@@ -1,7 +1,10 @@
 import { AppError } from '../../../../shared/utils/AppError.js';
 import { createPagination } from '../../../../shared/utils/pagination.js';
+import logger from '../../../../shared/utils/logger.js';
+
 import { toReviewDTO } from '../utils/doctorDto.js';
 import { getDoctorPackageById as getDoctorPackageByIdRecord } from '../repositories/doctor.packages.js';
+
 import {
   createPackageReviewRecord,
   deletePackageReviewRecord,
@@ -12,6 +15,7 @@ import {
 
 const validateReviewInput = ({ rating, review }) => {
   const parsedRating = Number(rating);
+
   if (!Number.isInteger(parsedRating) || parsedRating < 1 || parsedRating > 5) {
     throw new AppError(3, 'Rating must be an integer between 1 and 5');
   }
@@ -49,6 +53,7 @@ export const createPackageReview = async ({
   review,
 }) => {
   const validated = validateReviewInput({ rating, review });
+
   const created = await createPackageReviewRecord({
     package_id: Number(package_id),
     appointment_id: Number(appointment_id),
@@ -56,37 +61,67 @@ export const createPackageReview = async ({
     ...validated,
   });
 
+  logger.info('Package review created successfully', {
+    reviewId: created.id,
+    packageId: Number(package_id),
+    patientId: Number(patient_id),
+    rating: validated.rating,
+  });
+
   return toReviewDTO(created);
 };
 
 export const updatePackageReview = async ({ review_id, patient_id, rating, review }) => {
   const validated = validateReviewInput({ rating, review });
+
   const updated = await updatePackageReviewRecord({
     review_id: Number(review_id),
     patient_id: Number(patient_id),
     ...validated,
   });
 
+  logger.info('Package review updated successfully', {
+    reviewId: Number(review_id),
+    patientId: Number(patient_id),
+    rating: validated.rating,
+  });
+
   return toReviewDTO(updated);
 };
 
-export const deletePackageReview = async ({ review_id, patient_id }) =>
-  deletePackageReviewRecord({
+export const deletePackageReview = async ({ review_id, patient_id }) => {
+  const result = await deletePackageReviewRecord({
     review_id: Number(review_id),
     patient_id: Number(patient_id),
   });
 
+  logger.info('Package review deleted', {
+    reviewId: Number(review_id),
+    patientId: Number(patient_id),
+  });
+
+  return result;
+};
+
 export const getPackageReviewSection = async ({ package_id, offset = 0, limit = 10 }) => {
   const doctorPackage = await getDoctorPackageByIdRecord(Number(package_id));
+
   if (!doctorPackage) {
     throw new AppError(5, 'Doctor package not found');
   }
 
   const pagination = validatePagination({ offset, limit });
+
   const { average, total_reviews, count, rows } = await getPackageReviewsWithSummary(
     doctorPackage.id,
     pagination,
   );
+
+  logger.info('Package reviews retrieved successfully', {
+    packageId: doctorPackage.id,
+    reviewCount: rows.length,
+    totalReviews: total_reviews,
+  });
 
   return {
     data: {
@@ -98,5 +133,12 @@ export const getPackageReviewSection = async ({ package_id, offset = 0, limit = 
   };
 };
 
-export const getReviewSummaryByPackageIds = async (packageIds) =>
-  getPackagesReviewSummaryBatch(packageIds);
+export const getReviewSummaryByPackageIds = async (packageIds) => {
+  const result = await getPackagesReviewSummaryBatch(packageIds);
+
+  logger.info('Package review summaries retrieved', {
+    packageCount: packageIds.length,
+  });
+
+  return result;
+};

@@ -3,6 +3,7 @@ import { Op, QueryTypes } from 'sequelize';
 import { AppError } from '../../../../shared/utils/AppError.js';
 import { createPagination } from '../../../../shared/utils/pagination.js';
 import sequelize from '../../../../shared/config/database.js';
+import logger from '../../../../shared/utils/logger.js';
 import Payment from '../models/Payment.js';
 import { toPaymentDTO, toPaymentHistoryItemDTO } from '../utils/paymentDto.js';
 import notificationClient from '../grpc/clients/notification.client.js';
@@ -16,6 +17,7 @@ const sendNotification = (request) =>
   });
 
 const ACTIVE_PAYMENT_STATUSES = ['INITIATED', 'PENDING'];
+
 const KHALTI_STATUS_MAP = new Map([
   ['completed', 'COMPLETED'],
   ['pending', 'PENDING'],
@@ -50,6 +52,7 @@ const selectOne = async (sql, replacements, transaction = null) => {
     type: QueryTypes.SELECT,
     ...(transaction && { transaction }),
   });
+
   return rows[0] ?? null;
 };
 
@@ -71,6 +74,7 @@ const getAppointmentStatus = async (appointmentId, transaction = null) => {
     { appointmentId },
     transaction,
   );
+
   return row?.status ?? '';
 };
 
@@ -138,6 +142,7 @@ const setAppointmentCancelled = async (appointmentId, reason, transaction) => {
 
 const createKhaltiPayment = async (payload, config) => {
   let response;
+
   try {
     response = await fetch(`${config.apiBaseUrl}/epayment/initiate/`, {
       method: 'POST',
@@ -149,65 +154,103 @@ const createKhaltiPayment = async (payload, config) => {
       signal: AbortSignal.timeout(15_000),
     });
   } catch (error) {
+    logger.error('Khalti payment initialization request failed', {
+      error: error.message,
+    });
+
     throw new AppError(13, `Khalti payment initialization request failed: ${error.message}`);
   }
 
   let body;
+
   try {
     body = await response.json();
   } catch {
+    logger.error('Khalti returned an invalid payment initialization response');
+
     throw new AppError(13, 'Khalti returned an invalid payment initialization response');
   }
 
   if (!response.ok) {
     const detail = body?.detail || body?.error_key || 'Khalti rejected the payment request';
+
+    logger.error('Khalti rejected payment initialization', {
+      statusCode: response.status,
+      detail,
+    });
+
     throw new AppError(13, `Khalti payment initialization failed: ${detail}`);
   }
 
   if (!body.pidx || !body.payment_url) {
+    logger.error('Khalti response missing payment identifier or URL');
+
     throw new AppError(13, 'Khalti response did not include a payment identifier and URL');
   }
+
   return body;
 };
 
 export const initializePayment = async ({ appointment_id: appointmentId, user_id: userId }) => {
   const appointment = await getAppointmentPaymentDetails(appointmentId, userId);
+
   if (!appointment) {
     throw new AppError(5, 'Appointment not found for this user');
   }
+
   if (appointment.appointment_status !== 'PENDING') {
     throw new AppError(9, 'Only pending appointments can be paid');
   }
 
   const expiresAt = new Date(appointment.hold_expires_at);
+
   if (!appointment.hold_expires_at || expiresAt <= new Date()) {
     await setAppointmentCancelled(appointmentId, 'Payment hold expired', null);
+
+    logger.warn('Payment initialization rejected because appointment hold expired', {
+      appointmentId,
+      userId,
+    });
+
     throw new AppError(9, 'The appointment slot hold has expired; please book another slot');
   }
 
-  const existingPayment = await Payment.findOne({ where: { appointment_id: appointmentId } });
+  const existingPayment = await Payment.findOne({
+    where: { appointment_id: appointmentId },
+  });
+
   if (existingPayment) {
     if (ACTIVE_PAYMENT_STATUSES.includes(existingPayment.status) && existingPayment.payment_url) {
+      logger.info('Existing payment initialization returned', {
+        appointmentId,
+        paymentId: existingPayment.id,
+      });
+
       return toPaymentDTO(existingPayment);
     }
+
     throw new AppError(9, 'This appointment payment can no longer be initialized');
   }
 
   let config;
   let amount;
+
   try {
     config = getPaymentConfig();
     amount = Math.round(Number(appointment.consultation_fee) * 100);
+
     if (!Number.isSafeInteger(amount) || amount <= 1000) {
       throw new AppError(3, 'Khalti requires the consultation amount to be greater than NPR 10');
     }
   } catch (error) {
     await setAppointmentCancelled(appointmentId, 'Payment could not be initialized', null);
+
     throw error;
   }
 
   const purchaseOrderId = `APPT-${appointmentId}-${randomUUID()}`;
   let payment;
+
   try {
     payment = await Payment.create({
       appointment_id: appointmentId,
@@ -220,7 +263,10 @@ export const initializePayment = async ({ appointment_id: appointmentId, user_id
     });
   } catch (error) {
     if (error.name === 'SequelizeUniqueConstraintError') {
-      const concurrentPayment = await Payment.findOne({ where: { appointment_id: appointmentId } });
+      const concurrentPayment = await Payment.findOne({
+        where: { appointment_id: appointmentId },
+      });
+
       if (
         concurrentPayment &&
         ACTIVE_PAYMENT_STATUSES.includes(concurrentPayment.status) &&
@@ -228,11 +274,14 @@ export const initializePayment = async ({ appointment_id: appointmentId, user_id
       ) {
         return toPaymentDTO(concurrentPayment);
       }
+
       if (concurrentPayment && ACTIVE_PAYMENT_STATUSES.includes(concurrentPayment.status)) {
         throw new AppError(9, 'Payment initialization is already in progress for this appointment');
       }
     }
+
     await setAppointmentCancelled(appointmentId, 'Payment record could not be created', null);
+
     throw error;
   }
 
@@ -247,7 +296,9 @@ export const initializePayment = async ({ appointment_id: appointmentId, user_id
         customer_info: {
           name: `${appointment.first_name} ${appointment.last_name}`.trim(),
           email: appointment.email,
-          ...(appointment.phone_number && { phone: appointment.phone_number }),
+          ...(appointment.phone_number && {
+            phone: appointment.phone_number,
+          }),
         },
         product_details: [
           {
@@ -271,6 +322,12 @@ export const initializePayment = async ({ appointment_id: appointmentId, user_id
       payment_url: response.payment_url,
       gateway_response: response,
     });
+
+    logger.info('Khalti payment initialized successfully', {
+      paymentId: payment.id,
+      appointmentId,
+      userId,
+    });
   } catch (error) {
     await sequelize.transaction(async (transaction) => {
       await payment.update(
@@ -280,8 +337,16 @@ export const initializePayment = async ({ appointment_id: appointmentId, user_id
         },
         { transaction },
       );
+
       await setAppointmentCancelled(appointmentId, 'Payment initialization failed', transaction);
     });
+
+    logger.error('Payment initialization failed', {
+      paymentId: payment.id,
+      appointmentId,
+      error: error.message,
+    });
+
     throw error;
   }
 
@@ -294,16 +359,21 @@ const updatePaymentFromLookup = async (paymentId, lookupResponse) =>
       transaction,
       lock: transaction.LOCK.UPDATE,
     });
+
     if (!payment) {
       throw new AppError(5, 'Payment not found');
     }
+
     if (payment.status === 'COMPLETED') {
       const appointmentStatus = await getAppointmentStatus(payment.appointment_id, transaction);
+
       return toPaymentDTO(payment, appointmentStatus);
     }
 
     const normalizedStatus = String(lookupResponse.status || '').toLowerCase();
+
     const status = KHALTI_STATUS_MAP.get(normalizedStatus);
+
     if (!status) {
       throw new AppError(
         13,
@@ -316,17 +386,19 @@ const updatePaymentFromLookup = async (paymentId, lookupResponse) =>
       transaction_id: lookupResponse.transaction_id || null,
       gateway_response: lookupResponse,
     };
+
     if (status === 'COMPLETED') {
       update.paid_at = new Date();
     }
+
     await payment.update(update, { transaction });
 
     if (status === 'COMPLETED') {
       const [appointment] = await sequelize.query(
         `SELECT id, status, hold_expires_at
-   FROM appointments
-   WHERE id = :appointmentId
-   FOR UPDATE`,
+           FROM appointments
+          WHERE id = :appointmentId
+          FOR UPDATE`,
         {
           replacements: {
             appointmentId: payment.appointment_id,
@@ -341,33 +413,41 @@ const updatePaymentFromLookup = async (paymentId, lookupResponse) =>
       }
 
       const now = new Date();
-
       const isExpired = new Date(appointment.hold_expires_at) <= now;
 
       if (appointment.status === 'PENDING') {
         if (isExpired) {
           await sequelize.query(
             `UPDATE appointments
-       SET status = 'CANCELLED',
-           cancellation_reason = 'Payment completed after the appointment hold expired',
-           hold_expires_at = NULL
-       WHERE id = :appointmentId
-         AND status = 'PENDING'`,
+                SET status = 'CANCELLED',
+                    cancellation_reason = 'Payment completed after the appointment hold expired',
+                    hold_expires_at = NULL
+              WHERE id = :appointmentId
+                AND status = 'PENDING'`,
             {
-              replacements: { appointmentId: payment.appointment_id },
+              replacements: {
+                appointmentId: payment.appointment_id,
+              },
               type: QueryTypes.UPDATE,
               transaction,
             },
           );
+
+          logger.warn('Payment completed after appointment hold expired', {
+            paymentId: payment.id,
+            appointmentId: payment.appointment_id,
+          });
         } else {
           await sequelize.query(
             `UPDATE appointments
-       SET status = 'CONFIRMED',
-           hold_expires_at = NULL
-       WHERE id = :appointmentId
-         AND status = 'PENDING'`,
+                SET status = 'CONFIRMED',
+                    hold_expires_at = NULL
+              WHERE id = :appointmentId
+                AND status = 'PENDING'`,
             {
-              replacements: { appointmentId: payment.appointment_id },
+              replacements: {
+                appointmentId: payment.appointment_id,
+              },
               type: QueryTypes.UPDATE,
               transaction,
             },
@@ -375,13 +455,20 @@ const updatePaymentFromLookup = async (paymentId, lookupResponse) =>
 
           await sequelize.query(
             `INSERT IGNORE INTO chat_rooms (appointment_id, status, created_at, updated_at)
-       VALUES (:appointmentId, 'SCHEDULED', NOW(), NOW())`,
+             VALUES (:appointmentId, 'SCHEDULED', NOW(), NOW())`,
             {
-              replacements: { appointmentId: payment.appointment_id },
+              replacements: {
+                appointmentId: payment.appointment_id,
+              },
               type: QueryTypes.INSERT,
               transaction,
             },
           );
+
+          logger.info('Appointment confirmed after successful payment', {
+            paymentId: payment.id,
+            appointmentId: payment.appointment_id,
+          });
         }
       }
     } else if (['FAILED', 'CANCELLED', 'EXPIRED'].includes(status)) {
@@ -390,9 +477,22 @@ const updatePaymentFromLookup = async (paymentId, lookupResponse) =>
         `Payment ${status.toLowerCase()}`,
         transaction,
       );
+
+      logger.warn('Payment failed or cancelled', {
+        paymentId: payment.id,
+        appointmentId: payment.appointment_id,
+        status,
+      });
     }
 
     const appointmentStatus = await getAppointmentStatus(payment.appointment_id, transaction);
+
+    logger.info('Payment status updated successfully', {
+      paymentId: payment.id,
+      appointmentId: payment.appointment_id,
+      status,
+    });
+
     return toPaymentDTO(payment, appointmentStatus);
   });
 
@@ -400,18 +500,24 @@ export const verifyPayment = async (pidx) => {
   if (!pidx) {
     throw new AppError(3, 'Khalti payment identifier (pidx) is required');
   }
-  const payment = await Payment.findOne({ where: { pidx: pidx } });
+
+  const payment = await Payment.findOne({
+    where: { pidx: pidx },
+  });
+
   if (!payment) {
     throw new AppError(5, 'Payment not found');
   }
 
   if (payment.status === 'COMPLETED') {
     const appointmentStatus = await getAppointmentStatus(payment.appointment_id);
+
     return toPaymentDTO(payment, appointmentStatus);
   }
 
   const config = getPaymentConfig();
   let response;
+
   try {
     response = await fetch(`${config.apiBaseUrl}/epayment/lookup/`, {
       method: 'POST',
@@ -423,23 +529,52 @@ export const verifyPayment = async (pidx) => {
       signal: AbortSignal.timeout(15_000),
     });
   } catch (error) {
+    logger.error('Khalti payment verification request failed', {
+      paymentId: payment.id,
+      error: error.message,
+    });
+
     throw new AppError(13, `Khalti payment verification request failed: ${error.message}`);
   }
 
   let result;
+
   try {
     result = await response.json();
   } catch {
+    logger.error('Khalti returned an invalid payment verification response', {
+      paymentId: payment.id,
+    });
+
     throw new AppError(13, 'Khalti returned an invalid payment verification response');
   }
+
   if (!response.ok) {
+    logger.error('Khalti payment verification failed', {
+      paymentId: payment.id,
+      statusCode: response.status,
+    });
+
     throw new AppError(13, result?.detail || 'Khalti payment verification failed');
   }
+
   if (result.pidx !== payment.pidx || Number(result.total_amount) !== payment.amount) {
+    logger.error('Khalti payment verification details mismatch', {
+      paymentId: payment.id,
+    });
+
     throw new AppError(13, 'Khalti payment details do not match the stored transaction');
   }
 
-  return updatePaymentFromLookup(payment.id, result);
+  const verifiedPayment = await updatePaymentFromLookup(payment.id, result);
+
+  logger.info('Payment verification completed', {
+    paymentId: payment.id,
+    appointmentId: payment.appointment_id,
+    status: verifiedPayment.status,
+  });
+
+  return verifiedPayment;
 };
 
 export const getPaymentHistory = async ({
@@ -457,8 +592,8 @@ export const getPaymentHistory = async ({
   if (role === 'PATIENT') {
     const [profile] = await sequelize.query(
       `SELECT id
-       FROM patient_profiles
-       WHERE user_id = :userId`,
+         FROM patient_profiles
+        WHERE user_id = :userId`,
       {
         replacements: { userId },
         type: QueryTypes.SELECT,
@@ -473,8 +608,8 @@ export const getPaymentHistory = async ({
   } else if (role === 'DOCTOR') {
     const [profile] = await sequelize.query(
       `SELECT id
-       FROM doctor_profiles
-       WHERE user_id = :userId`,
+         FROM doctor_profiles
+        WHERE user_id = :userId`,
       {
         replacements: { userId },
         type: QueryTypes.SELECT,
@@ -532,10 +667,12 @@ export const getPaymentHistory = async ({
 
   const payments = [];
 
-  // 5. Retrieve related appointment, package, and patient details with simple single-table queries.
+  // 5. Retrieve related appointment, package, and patient details.
   if (rows.length > 0) {
     const appointmentIds = uniquePositiveIds(rows.map((p) => p.appointment_id));
+
     const packageIds = uniquePositiveIds(rows.map((p) => p.package_id));
+
     const patientIds = uniquePositiveIds(rows.map((p) => p.patient_id));
 
     const [appointments, packages, patientProfiles] = await Promise.all([
@@ -545,11 +682,13 @@ export const getPaymentHistory = async ({
             { appointmentIds },
           )
         : [],
+
       packageIds.length > 0
         ? selectMany('SELECT id, title FROM doctor_packages WHERE id IN (:packageIds)', {
             packageIds,
           })
         : [],
+
       patientIds.length > 0
         ? selectMany('SELECT id, user_id FROM patient_profiles WHERE id IN (:patientIds)', {
             patientIds,
@@ -558,6 +697,7 @@ export const getPaymentHistory = async ({
     ]);
 
     const userIds = uniquePositiveIds(patientProfiles.map((p) => p.user_id));
+
     const users =
       userIds.length > 0
         ? await selectMany('SELECT id, first_name, last_name FROM users WHERE id IN (:userIds)', {
@@ -572,13 +712,30 @@ export const getPaymentHistory = async ({
 
     for (const payment of rows) {
       const appointment = appointmentMap.get(Number(payment.appointment_id));
+
       const pkg = packageMap.get(Number(payment.package_id));
+
       const patientProfile = patientProfileMap.get(Number(payment.patient_id));
+
       const patientUser = userMap.get(Number(patientProfile?.user_id));
 
-      payments.push(toPaymentHistoryItemDTO(payment, { appointment, pkg, patientUser }));
+      payments.push(
+        toPaymentHistoryItemDTO(payment, {
+          appointment,
+          pkg,
+          patientUser,
+        }),
+      );
     }
   }
+
+  logger.info('Payment history retrieved successfully', {
+    userId,
+    role,
+    status: status || 'ALL',
+    resultCount: payments.length,
+    totalCount: count,
+  });
 
   // 6. Return payment history and centralized pagination.
   return {
@@ -598,6 +755,8 @@ export const expireStalePayments = async () => {
     },
   });
 
+  let expiredCount = 0;
+
   for (const { id } of expiredIds) {
     await sequelize.transaction(async (transaction) => {
       const payment = await Payment.findByPk(id, {
@@ -616,6 +775,19 @@ export const expireStalePayments = async () => {
       await payment.update({ status: 'EXPIRED' }, { transaction });
 
       await setAppointmentCancelled(payment.appointment_id, 'Payment hold expired', transaction);
+
+      expiredCount++;
+
+      logger.info('Stale payment expired', {
+        paymentId: payment.id,
+        appointmentId: payment.appointment_id,
+      });
+    });
+  }
+
+  if (expiredCount > 0) {
+    logger.info('Stale payment expiration process completed', {
+      expiredCount,
     });
   }
 };
