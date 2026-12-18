@@ -44,6 +44,7 @@ import {
   deleteAvailabilityHandler,
   getPackageAvailabilityHandler,
   updateAvailabilityHandler,
+  getUpcomingAppointmentsHandler,
 } from './handlers/doctor-availability.handler.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -74,6 +75,7 @@ grpcServer.addService(doctorProto.DoctorAvailability.service, {
   deleteAvailability: deleteAvailabilityHandler,
   getPackageAvailability: getPackageAvailabilityHandler,
   updateAvailability: updateAvailabilityHandler,
+  GetUpcomingAppointments: getUpcomingAppointmentsHandler,
 });
 
 // Register SpecializationService
