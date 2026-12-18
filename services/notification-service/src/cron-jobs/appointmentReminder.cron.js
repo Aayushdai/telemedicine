@@ -1,0 +1,37 @@
+import cron from 'node-cron';
+import { getUpcomingAppointments } from '../grpc/clients/appointment.client.js';
+import {
+  syncAppointments,
+  publishPendingAppointmentReminders,
+} from '../services/manageUpcommingAppointments.js';
+
+let isRunning = false;
+const startAppointmentReminderCron = async () => {
+  cron.schedule('* * * * *', async () => {
+    if (isRunning) return;
+
+    isRunning = true;
+
+    try {
+      const now = new Date();
+
+      const request = {
+        from_datetime: now.toISOString(),
+        to_datetime: new Date(now.getTime() + 10 * 60 * 1000).toISOString(),
+      };
+
+      const response = await getUpcomingAppointments(request);
+
+      // Synchronize the Map.
+      syncAppointments(response.appointments);
+
+      // Publish only reminders that haven't been published.
+      await publishPendingAppointmentReminders();
+    } catch (error) {
+      console.error('Appointment reminder cron failed:', error);
+    } finally {
+      isRunning = false;
+    }
+  });
+};
+export default startAppointmentReminderCron;

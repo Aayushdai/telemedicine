@@ -5,6 +5,7 @@ import {
   getPackageAvailability,
   updateAvailability,
 } from '../../services/doctor.availability.js';
+import { getUpcomingAppointments } from '../../services/doctor.appointments.js';
 
 export const createDoctorAvailabilityHandler = async (call, callback) => {
   try {
@@ -45,6 +46,17 @@ export const getPackageAvailabilityHandler = async (call, callback) => {
       data: result.days,
       pagination: result.pagination,
       doctor_profile_id: result.doctorProfileId,
+    });
+  } catch (error) {
+    return grpcErrorHandler(error, callback);
+  }
+};
+
+export const getUpcomingAppointmentsHandler = async (call, callback) => {
+  try {
+    const result = await getUpcomingAppointments(call.request);
+    return callback(null, {
+      data: result,
     });
   } catch (error) {
     return grpcErrorHandler(error, callback);
