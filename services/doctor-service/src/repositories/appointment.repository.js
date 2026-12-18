@@ -1,0 +1,113 @@
+import { QueryTypes } from 'sequelize';
+import sequelize from '../../../../shared/config/database.js';
+
+const getUpcomingAppointments = async ({ from_datetime, to_datetime }) => {
+  // Step 1: Retrieve confirmed appointments within the datetime range
+  const appointments = await sequelize.query(
+    `
+        SELECT
+          id,
+          patient_id,
+          doctor_id,
+          appointment_date,
+          start_time,
+          status
+        FROM appointments
+        WHERE status = 'CONFIRMED'
+          AND TIMESTAMP(appointment_date, start_time)
+            BETWEEN :from_datetime AND :to_datetime
+        ORDER BY appointment_date ASC, start_time ASC
+      `,
+    {
+      replacements: {
+        from_datetime,
+        to_datetime,
+      },
+      type: QueryTypes.SELECT,
+    },
+  );
+
+  if (!appointments.length) {
+    return [];
+  }
+
+  // Step 2: Filter appointments having a SCHEDULE chat room
+  const appointmentIds = appointments.map((appointment) => appointment.id);
+
+  const scheduledChatRooms = await sequelize.query(
+    `
+        SELECT appointment_id
+        FROM chat_rooms
+        WHERE appointment_id IN (:appointmentIds)
+          AND status = 'SCHEDULE'
+      `,
+    {
+      replacements: { appointmentIds },
+      type: QueryTypes.SELECT,
+    },
+  );
+
+  if (!scheduledChatRooms.length) {
+    return [];
+  }
+
+  const scheduledAppointmentIds = new Set(
+    scheduledChatRooms.map((room) => Number(room.appointment_id)),
+  );
+
+  const filteredAppointments = appointments.filter((appointment) =>
+    scheduledAppointmentIds.has(Number(appointment.id)),
+  );
+
+  // Step 3: Retrieve patient and doctor user IDs
+  const result = await Promise.all(
+    filteredAppointments.map(async (appointment) => {
+      const [patient] = await sequelize.query(
+        `
+            SELECT user_id
+            FROM patient_profiles
+            WHERE id = :patientId
+            LIMIT 1
+          `,
+        {
+          replacements: {
+            patientId: appointment.patient_id,
+          },
+          type: QueryTypes.SELECT,
+        },
+      );
+
+      const [doctor] = await sequelize.query(
+        `
+            SELECT user_id
+            FROM doctor_profiles
+            WHERE id = :doctorId
+            LIMIT 1
+          `,
+        {
+          replacements: {
+            doctorId: appointment.doctor_id,
+          },
+          type: QueryTypes.SELECT,
+        },
+      );
+
+      // Skip appointments if either profile does not exist
+      if (!patient || !doctor) {
+        return null;
+      }
+
+      return {
+        appointment_id: appointment.id,
+        patient_user_id: patient.user_id,
+        doctor_user_id: doctor.user_id,
+        appointment_datetime: `${appointment.appointment_date} ${appointment.start_time}`,
+        status: appointment.status,
+      };
+    }),
+  );
+
+  return result.filter(Boolean);
+};
+
+export default getUpcomingAppointments;

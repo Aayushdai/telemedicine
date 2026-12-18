@@ -18,6 +18,7 @@ service DoctorAvailability {
     rpc deleteAvailability (DeleteAvailabilityRequest) returns (CreateAvailabilityResponse);
     rpc updateAvailability (UpdateAvailabilityRequest) returns (CreateAvailabilityResponse);
     rpc getPackageAvailability (GetPackageAvailabilityRequest) returns (PackageAvailabilityResponse);
+    rpc GetUpcomingAppointments(GetUpcomingAppointmentsRequest) returns (GetUpcomingAppointmentsResponse);
 }
 
 service SpecializationService {
@@ -43,6 +44,24 @@ service PackageReviewService {
     rpc createPackageReview (CreatePackageReviewRequest) returns (PackageReviewResponse);
     rpc updatePackageReview (UpdatePackageReviewRequest) returns (PackageReviewResponse);
     rpc deletePackageReview (DeletePackageReviewRequest) returns (DeletePackageReviewResponse);
+}
+
+message GetUpcomingAppointmentsRequest {
+  string from_datetime = 1;
+  string to_datetime = 2;
+}
+
+message GetUpcomingAppointmentsResponse {
+  repeated UpcomingAppointment appointments = 1;
+}
+
+message UpcomingAppointment {
+  int32 appointment_id = 1;
+  int32 patient_user_id = 2;
+  int32 doctor_user_id = 3;
+  string appointment_datetime = 4;
+  string start_time =5;
+  string status = 6;
 }
 
 message GetPackageAvailabilityRequest {

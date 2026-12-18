@@ -58,6 +58,16 @@ class AppointmentRepository {
       where: { user_id: userId },
     });
   }
+
+  async getUpcomingAppointments({ from_datetime, to_datetime }) {
+    return await Appointment.findAll({
+      where: {
+        appointment_date: {
+          $between: [from_datetime, to_datetime],
+        },
+      },
+    });
+  }
 }
 
 export default new AppointmentRepository();
