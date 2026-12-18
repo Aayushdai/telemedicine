@@ -14,7 +14,10 @@
   },
   "dependencies": {
     "@emailjs/nodejs": "^5.0.2",
+    "@grpc/grpc-js": "^1.14.7",
+    "@grpc/proto-loader": "^0.8.1",
     "amqplib": "^2.4.4",
+    "node-cron": "^4.6.0",
     "winston": "^3.19.0"
   }
 }
